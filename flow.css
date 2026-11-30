@@ -550,3 +550,9 @@ html,body.flow{overflow-x:clip}
 .auth-gis > div{width:100%;display:flex;justify-content:center}
 .auth-gis-lock{position:absolute;inset:0;background:transparent;border:0;cursor:pointer;z-index:2}
 .auth-gis-lock[hidden]{display:none}
+/* sửa: thanh tên + menu trên máy tính trải hết bề ngang, liền một khối với thanh trên cùng, không còn dải kem lơ lửng trên bầu trời */
+@media (min-width:900px){
+  body.flow .topbar{background:var(--paper);border-bottom-color:transparent!important}
+  .fl-head{background:none;isolation:isolate;margin-top:0;padding:10px 0}
+  .fl-head::before{content:'';position:absolute;z-index:-1;top:0;bottom:0;left:50%;width:100vw;transform:translateX(-50%);background:var(--paper);border-bottom:1px solid var(--line)}
+}
