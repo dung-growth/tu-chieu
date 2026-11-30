@@ -67,6 +67,8 @@
     google.accounts.id.renderButton(box, { type: 'standard', theme: document.documentElement.dataset.theme === 'light' ? 'outline' : 'filled_black', size: 'large', text: 'continue_with', shape: 'pill', locale: 'vi', width: Math.min(400, box.clientWidth || 320) });
   }
   const STANDALONE = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  // app đã cài trên iPhone/iPad: Apple mở cửa sổ Google ra Safari rồi không quay về app được, nên chỉ cho đăng nhập bằng mã qua email
+  const IOS_APP = STANDALONE && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
   function loginSheet() {
     const mailFirst = STANDALONE;
     const google = `<div class="auth-gis"><button type="button" class="btn-ghost auth-google">${G}<span>Tiếp tục với Google</span></button></div>${IN_APP ? '<p class="small muted" style="margin:6px 0 0">Đang mở trong Facebook hoặc Zalo: Google sẽ chặn. Bấm ⋯ rồi chọn mở bằng trình duyệt.</p>' : ''}`;
@@ -75,7 +77,8 @@
     UI.openSheet(`<h3 id="sheetTitle" style="margin:0 0 6px">Đăng nhập Tứ Chiếu</h3>
       <p class="muted" style="margin:0 0 16px">Lá số được lưu vào tài khoản. Đổi máy hay xóa trình duyệt vẫn mở lại được.</p>
       <label class="auth-ok"><input type="checkbox" id="authOk"><span>Đồng ý lưu email và lá số vào tài khoản · <a href="/chinh-sach-bao-mat.html" target="_blank" rel="noopener">Chính sách</a></span></label>
-      ${mailFirst ? `<p class="small muted" style="margin:0 0 8px">Nhận mã qua email rồi nhập ở đây. Cách này chạy chắc nhất trên app đã cài.</p>${mail}<div class="auth-or"><span>hoặc</span></div>${google}<p class="small muted" style="margin:6px 0 0">Trên iPhone, Google có thể mở sang Safari. Nếu bị kẹt, dùng mã qua email.</p>`
+      ${IOS_APP ? `<p class="small muted" style="margin:0 0 8px">Nhập email, Tứ Chiếu gửi mã số để bạn nhập ở đây. Trước đây đăng nhập bằng Google thì cứ nhập đúng email Google đó, vẫn ra tài khoản cũ.</p>${mail}`
+        : mailFirst ? `<p class="small muted" style="margin:0 0 8px">Nhận mã qua email rồi nhập ở đây. Cách này chạy chắc nhất trên app đã cài.</p>${mail}<div class="auth-or"><span>hoặc</span></div>${google}`
         : `${google}<div class="auth-or"><span>hoặc nhận mã qua email</span></div>${mail}`}
       <p class="auth-st small" aria-live="polite"></p>
       <p class="small muted" style="margin-top:14px"><a href="/dieu-khoan.html" target="_blank" rel="noopener">Điều khoản sử dụng</a></p>`);
@@ -83,11 +86,11 @@
     const need = () => { if (ok.checked) { try { localStorage.setItem(CONSENT_KEY, JSON.stringify({ v: CONSENT_V, at: new Date().toISOString() })); } catch (e) {} return true; }
       st.innerHTML = '<span class="err">Bạn cần đánh dấu đồng ý ở trên để tạo tài khoản.</span>'; ok.focus(); return false; };
     // có GOOGLE_CLIENT_ID: thay nút cũ bằng nút Google thật; lỗi thì giữ nút cũ
-    if (GID && !IN_APP) { const box = $('#sheet .auth-gis'); mountGis(box, st, need).then(() => {
+    if (GID && !IN_APP && !IOS_APP) { const box = $('#sheet .auth-gis'); mountGis(box, st, need).then(() => {
         const lock = document.createElement('button'); lock.type = 'button'; lock.className = 'auth-gis-lock'; lock.setAttribute('aria-label', 'Đánh dấu đồng ý trước');
         lock.onclick = () => need(); box.append(lock); const sync = () => { lock.hidden = ok.checked; }; ok.addEventListener('change', sync); sync();
       }).catch(() => {}); }
-    $('#sheet .auth-google').onclick = async () => {
+    const gbtn = $('#sheet .auth-google'); if (gbtn) gbtn.onclick = async () => {
       if (!need()) return;
       const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
       if (error) st.innerHTML = `<span class="err">Không mở được Google: ${esc(error.message)}</span>`;
