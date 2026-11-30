@@ -521,6 +521,7 @@ html,body.flow{overflow-x:clip}
 @media (min-width:900px){
   .fl-stage{top:calc(var(--tb) + var(--headH,0px));height:calc(100dvh - var(--tb) - var(--headH,0px))}
   body.fl-down .fl-head{transform:none;opacity:1;pointer-events:auto}
+  body.fl-down .fl-head .fl-nav{pointer-events:auto} /* sửa: cuộn xuống vẫn bấm được Bạn / Hôm nay / Lá số */
 }
 .fl-scene.sc-day .sc-txt,.fl-scene.sc-day .sc-top{text-shadow:0 1px 6px rgba(20,40,90,.7)}
 .fl-scene.sc-day .sc-gone{color:rgba(255,255,255,.85)}
