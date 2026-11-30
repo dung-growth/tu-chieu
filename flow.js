@@ -578,16 +578,18 @@
       <p class="small muted" style="margin-top:12px">Rút ra từ những lần bạn chấm, chưa phải kết luận. Chỉ lưu trên máy này.</p>`, from);
   }
 
-  /* ---------- Gợi ý theo tâm trạng: ngày Mặt Trăng chiếu khó mà đang dùng Vui ---------- */
+  /* ---------- Gợi ý giao diện theo Mặt Trăng, hai chiều: ngày khó mà đang Vui → mời Yên; ngày thuận mà đang Yên → mời Vui ---------- */
   function moodTip(T, ymd) {
     const box = todayBox.querySelector('.fl-mood'); if (!box) return;
     const k = 'tuchieu:moodtip:' + ymd; let off = false; try { off = !!localStorage.getItem(k); } catch (e) {}
-    const hard = T.moon && T.moon.hit && T.moon.hit.kind === 'khó';
-    if (!hard || off || document.documentElement.dataset.skin !== 'vui' || ymd !== localYmd(new Date())) { box.hidden = true; return; }
+    const kind = T.moon && T.moon.hit && T.moon.hit.kind, skin = document.documentElement.dataset.skin === 'vui' ? 'vui' : 'yen';
+    const tip = kind === 'khó' && skin === 'vui' ? { to: 'yen', p: 'Hôm nay Mặt Trăng chiếu khó, dễ mệt hơn thường. Đổi sang giao diện Yên cho dịu mắt?', b: 'Đổi sang Yên' }
+      : kind === 'thuận' && skin === 'yen' ? { to: 'vui', p: 'Hôm nay Mặt Trăng chiếu thuận, dễ thấy hứng khởi. Thử giao diện Vui cho tươi?', b: 'Thử Vui' } : null;
+    if (!tip || off || ymd !== localYmd(new Date())) { box.hidden = true; return; }
     box.hidden = false;
-    box.innerHTML = `<p>Hôm nay Mặt Trăng chiếu khó, dễ mệt hơn thường. Đổi sang giao diện Yên cho dịu mắt?</p><button type="button" class="btn-ghost btn-sm" data-yen>Đổi sang Yên</button><button type="button" class="fl-mood-x" aria-label="Ẩn gợi ý">×</button>`;
+    box.innerHTML = `<p>${tip.p}</p><button type="button" class="btn-ghost btn-sm" data-to="${tip.to}">${tip.b}</button><button type="button" class="fl-mood-x" aria-label="Ẩn gợi ý">×</button>`;
     const done = () => { try { localStorage.setItem(k, 1); } catch (e) {} box.hidden = true; };
-    box.querySelector('[data-yen]').onclick = () => { done(); UI.setSkin('yen'); };
+    box.querySelector('[data-to]').onclick = () => { done(); UI.setSkin(tip.to); };
     box.querySelector('.fl-mood-x').onclick = done;
   }
   document.addEventListener('tc:skin', () => { if (UI.R() && lastYmd) renderToday(UI.R(), lastYmd); });
