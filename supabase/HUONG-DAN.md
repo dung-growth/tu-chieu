@@ -70,3 +70,24 @@ Chưa làm các bước trên thì web vẫn chạy bình thường, nút Đăng
 3. Supabase → **Authentication → Sign In / Providers → Google**: dán cùng Client ID vào ô **Client IDs** (Authorized Client IDs). Giữ nguyên Client ID và Client secret đang có. Bấm Save.
 4. Thử: mở web bằng Chrome hoặc Safari, bấm Đăng nhập. Nút Google giờ là nút của Google, bấm vào hiện cửa sổ nhỏ chọn tài khoản, không chuyển sang trang supabase.co.
 5. Chạy ổn vài ngày rồi mới: Google Auth Platform → **Branding** → xóa `wrtldqgjblwioejgcoir.supabase.co` khỏi Authorized domains → bấm xin duyệt thương hiệu lại. (Xóa rồi thì cách đăng nhập Google cũ qua supabase.co không chạy nữa; web chỉ dùng cách cũ khi nút mới không tải được.)
+
+## Bật điểm (30/11/2026)
+
+Làm đúng thứ tự, bước 1 xong mới tới bước 2. Chưa bật thì web chạy như cũ (không tính điểm), chỉ đổi cách viết bài: tóm tắt trước, chương nào bấm mới viết.
+
+1. Supabase → **SQL Editor** → dán toàn bộ `supabase/schema.sql` → **Run**. Chạy lại cả file không sao. Phần mới tạo 5 bảng `credits`, `credit_log`, `unlocks`, `buy_interest`, `ai_cache` (bài tóm tắt và chương đã viết, để đọc lại không gọi AI) và các hàm `points_…`.
+2. Vercel → **Settings → Environment Variables** → thêm `POINTS_ON` = `1` → Save → **Redeploy**.
+3. Kiểm: mở https://tu-chieu.vercel.app/api/config phải thấy `"points":true`. Đăng nhập: cạnh nút Tài khoản hiện "100 điểm", có thông báo "Bạn là người thứ 1". Từ người thứ 101 trở đi được 0 điểm (vẫn đọc miễn phí tóm tắt và 1 chương mỗi lá số). Muốn đổi số người hoặc số điểm tặng: sửa hàm `points_welcome` (hai chỗ `n <= 100`, `100`) và `points_left`.
+4. Tắt nhanh khi có sự cố: xóa `POINTS_ON` (hoặc đặt `0`) rồi Redeploy. Điểm của mọi người vẫn giữ nguyên trong Supabase.
+
+Đổi giá: sửa hàm `points_cost` trong `schema.sql` rồi chạy lại. Nhớ sửa cả bảng giá hiện cho người dùng trong `points.js` (hàm `info`, mảng `TAGS`) và mục 7 của `dieu-khoan.html`.
+
+Xem tình hình (SQL Editor, chỉ số đếm, không đọc nội dung ai hỏi gì):
+```sql
+select count(*) nguoi, sum(granted) da_tang, sum(balance) con_lai from public.credits;
+select reason, count(*) lan, -sum(delta) diem from public.credit_log where delta <= 0 group by reason order by diem desc;
+select ref chuong, count(*) from public.credit_log where reason = 'chuong' group by ref order by 2 desc;
+select count(*) het_diem from public.credits where balance < 3;
+select count(*) muon_mua_them from public.buy_interest;
+```
+Mã chủ trang (`OWNER_CODE`) không tốn điểm.

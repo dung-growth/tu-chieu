@@ -12,9 +12,39 @@
 //   AI_ORDER            (tùy chọn) "gemini" (mặc định: Gemini trước) hoặc "openrouter" (OpenRouter trước)
 //   ACCESS_CODE         (tùy chọn) mã truy cập; nếu đặt thì chỉ ai nhập đúng mã mới dùng được AI
 //   RATE_LIMIT_PER_HOUR (tùy chọn) số lượt tối đa mỗi IP mỗi giờ, mặc định 8
-//   OWNER_CODE          (tùy chọn) mã của chủ trang; nhập mã này vào ô "Mã truy cập" thì không bị giới hạn lượt
+//   OWNER_CODE          (tùy chọn) mã của chủ trang; nhập mã này vào ô "Mã truy cập" thì không bị giới hạn lượt, không tốn điểm
+//   POINTS_ON           đặt "1" để bật tính điểm (chạy supabase/schema.sql phần ĐIỂM trước). Cần SUPABASE_URL, SUPABASE_ANON_KEY
 
-import { rules, askRules, hdRules, thayRules, qmHoiRules, qmMenhRules, keRules, FOCUS, STYLE } from '../prompt.js';
+import { askRules, hdRules, thayRules, qmHoiRules, qmMenhRules, keRules, summaryRules, chapterRules, CHAPTERS, FOCUS, STYLE } from '../prompt.js';
+
+// ===== Điểm =====
+// Loại việc suy ra từ yêu cầu (máy chủ tự xác định, không tin con số trình duyệt gửi lên). Bảng giá nằm trong SQL (points_cost).
+// Hợp nhau nhận theo nội dung (có dữ liệu người thứ hai), không chỉ theo nhãn, để không đổi nhãn mà trả giá câu hỏi thường
+const HOP_RE = /SO SÁNH ĐỘ HỢP|người thứ hai/i;
+export function reasonOf(b) {
+  const brief = String(b.brief || '');
+  if (b.action === 'unlock_all') return 'full';
+  if (b.mode === 'ke') return 'ke';
+  if (b.mode === 'chuong') return 'chuong';
+  if (b.mode === 'hd') return 'sau';
+  if (b.mode === 'qm-menh') return b.long ? 'qmdai' : 'sau';
+  if (b.mode === 'qm-hoi') return b.long ? 'ky' : 'hoi';
+  if (HOP_RE.test(brief) || HOP_RE.test(String(b.question || ''))) return 'hop';
+  if (b.question) return !b.que && b.style !== 'thay' ? 'ky' : 'hoi';
+  return 'tong';
+}
+const FREE_ANON = new Set(['tong', 'ke']); // chưa đăng nhập vẫn dùng được (giới hạn theo IP)
+const pointsOn = () => process.env.POINTS_ON === '1' && !!process.env.SUPABASE_URL && !!process.env.SUPABASE_ANON_KEY;
+async function rpc(fn, args, token) {
+  const r = await fetch(process.env.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/rpc/' + fn, { method: 'POST',
+    headers: { apikey: process.env.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
+  const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch (e) {}
+  if (!r.ok) { const m = (j && (j.message || j.msg)) || t || ''; throw Object.assign(new Error(m), { status: r.status, code: /need_login/.test(m) || r.status === 401 ? 'login' : /ke_max/.test(m) ? 'ke_max' : 'rpc' }); }
+  return j;
+}
+const keAnon = new Map(); // Kể nghe của người chưa đăng nhập: đếm theo IP trong ngày (tương đối, máy chủ khởi động lại là đếm lại)
+const LOGIN_MSG = 'Đăng nhập để dùng. 100 người đầu tiên được tặng 100 điểm.';
+const NEED_MSG = (c, b) => `Cần ${c} điểm, bạn còn ${b} điểm.`;
 
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3-flash-preview';
 const OR_MODELS = (process.env.OPENROUTER_MODELS || 'nvidia/nemotron-3.5-super-vl:free,nvidia/nemotron-3-ultra-550b-a55b:free,google/gemma-4-31b-it:free,openrouter/free')
@@ -165,17 +195,58 @@ export default async function handler(req, res) {
   if (!owner && process.env.ACCESS_CODE && code !== process.env.ACCESS_CODE)
     return res.status(401).json({ error: 'Sai hoặc thiếu mã truy cập.' });
 
-  // Kiểm tra giới hạn trước, nhưng chỉ trừ lượt khi AI trả lời được (xem cuối hàm)
+  const b = req.body || {};
+  // Điểm: xác định loại việc, ai đang dùng, đủ điểm không (chưa trừ; chỉ trừ khi AI đã có chữ đầu tiên)
+  const reason = reasonOf(b), token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
+  const pts = pointsOn() && !owner;
+  const ckey = clip(b.ckey, 300) || null, chapter = reason === 'tong' ? (b.rewrite ? 'viet-lai' : null) : reason === 'sau' ? (b.mode === 'qm-menh' ? 'qm-menh' : 'hd') : reason === 'chuong' ? clip(b.chapter, 40) : reason === 'full' ? (Array.isArray(b.chapters) ? b.chapters : []).map(x => clip(x, 40)).filter(k => CHAPTERS.some(c => c.k === k)).join(',') : null;
+  if (reason === 'chuong' && !CHAPTERS.some(c => c.k === chapter)) return res.status(400).json({ error: 'Không có chương này.' });
+  const charge = pts && !!token;
+  if ((reason === 'chuong' || reason === 'full' || reason === 'tong') && charge && !ckey) return res.status(400).json({ error: 'Thiếu lá số.' });
+  // Tóm tắt và chương đã viết cho người này thì trả lại bản đã lưu: không gọi AI, không tốn điểm, không viết lại miễn phí được
+  const cacheKind = charge && ckey ? (reason === 'tong' ? 'tong' : reason === 'chuong' ? 'ch:' + chapter : null) : null;
+  if (cacheKind && !(reason === 'tong' && b.rewrite)) {
+    try {
+      const hit = await rpc('points_cache_get', { p_ckey: ckey, p_kind: cacheKind }, token);
+      if (hit) { res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Points-Cost': '0', 'X-Cached': '1', 'Access-Control-Expose-Headers': 'X-Points-Cost, X-Cached' }); res.write(hit); return res.end(); }
+    } catch (e) { if (e.code === 'login') return res.status(401).json({ error: 'Phiên đăng nhập đã hết, đăng nhập lại nhé.', login: true }); console.error('cache get:', e.message); }
+  }
+  // Chưa đăng nhập: Kể nghe tối đa 3 lần mỗi ngày mỗi IP
+  if (pts && !token && reason === 'ke') {
+    const ip0 = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '?').split(',')[0].trim(), day = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+    const k = keAnon.get(ip0); const n = k && k.day === day ? k.n : 0;
+    if (n >= 3) return res.status(401).json({ error: 'Hôm nay bạn kể đủ 3 lần miễn phí. Đăng nhập để kể thêm.', login: true });
+    keAnon.set(ip0, { day, n: n + 1 });
+  }
+  if (pts && !token && !FREE_ANON.has(reason)) return res.status(401).json({ error: LOGIN_MSG, login: true });
+  if (charge) {
+    try {
+      if (reason === 'full') { // mở hết chương: không gọi AI, trừ điểm luôn
+        if (!chapter) return res.status(400).json({ error: 'Thiếu danh sách chương.' });
+        const r = await rpc('points_spend', { p_reason: 'full', p_ckey: ckey, p_ref: chapter }, token);
+        if (!r.ok) return res.status(402).json({ error: NEED_MSG(r.cost, r.balance), need: r.cost, balance: r.balance });
+        return res.status(200).json({ ok: true, cost: r.cost, balance: r.balance });
+      }
+      const q = await rpc('points_quote', { p_reason: reason, p_ckey: ckey, p_ref: chapter }, token);
+      if (!q.ok) return res.status(402).json({ error: NEED_MSG(q.cost, q.balance), need: q.cost, balance: q.balance });
+    } catch (e) {
+      if (e.code === 'login') return res.status(401).json({ error: 'Phiên đăng nhập đã hết, đăng nhập lại nhé.', login: true });
+      if (e.code === 'ke_max') return res.status(429).json({ error: 'Hôm nay bạn kể đủ 10 lần rồi, mai kể tiếp nhé.' });
+      console.error('points quote:', e.status, e.message);
+      return res.status(503).json({ error: 'Chưa kiểm tra được điểm, thử lại sau ít phút.' });
+    }
+  } else if (reason === 'full') return res.status(401).json({ error: LOGIN_MSG, login: true });
+
+  // Giới hạn theo IP chỉ áp cho người chưa đăng nhập (người đăng nhập đã bị giới hạn bằng điểm)
   const ip = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '?').split(',')[0].trim();
   const now = Date.now();
   const list = (hits.get(ip) || []).filter(t => now - t < 3600e3);
   hits.set(ip, list);
-  if (!owner && list.length >= LIMIT) {
+  if (!owner && !charge && list.length >= LIMIT) {
     const mins = Math.max(1, Math.ceil((list[0] + 3600e3 - now) / 60e3));
     return res.status(429).json({ error: `Bạn đã dùng hết ${LIMIT} lượt trong giờ này, khoảng ${mins} phút nữa sẽ có lại. Trong lúc chờ, dùng nút "Sao chép lời nhắc" để luận giải bằng ChatGPT hoặc Gemini của bạn.` });
   }
 
-  const b = req.body || {};
   const brief = clip(b.brief, 20000);
   if (brief.length < 200) return res.status(400).json({ error: 'Thiếu dữ liệu lá số.' });
   const focus = FOCUS.includes(b.focus) ? b.focus : 'tổng quát';
@@ -192,18 +263,21 @@ export default async function handler(req, res) {
     (Array.isArray(b.history) ? b.history.slice(-4) : []).forEach(h => { m.push({ role: 'user', content: clip(h.q, 800) }); m.push({ role: 'assistant', content: clip(h.a, 1500) || '...' }); });
     m.push({ role: 'user', content: clip(b.text, 800) }); return m;
   };
-  const messages = b.mode === 'ke' ? keMsgs() : b.mode === 'qm-menh' ? [{ role: 'user', content: qmMenhRules(ctx, !!b.long) + '\n\nDỮ LIỆU:\n' + brief }]
+  const summary = clip(b.first, 6000);
+  const messages = b.mode === 'chuong' ? [{ role: 'user', content: chapterRules(chapter, focus, ctx) + '\n\nDỮ LIỆU:\n' + brief + (summary ? '\n\nBÀI TÓM TẮT NGƯỜI ĐỌC ĐÃ ĐỌC:\n' + summary : '') }]
+    : b.mode === 'ke' ? keMsgs() : b.mode === 'qm-menh' ? [{ role: 'user', content: qmMenhRules(ctx, !!b.long) + '\n\nDỮ LIỆU:\n' + brief }]
     : b.mode === 'qm-hoi' ? qmThread(b, ctx, brief)
     : b.mode === 'hd'
     ? [{ role: 'user', content: hdRules(ctx) + '\n\nDỮ LIỆU:\n' + brief }]
     : b.question && !firstText
     ? [{ role: 'user', content: `Dưới đây là DỮ LIỆU ĐÃ TÍNH SẴN của người hỏi (Bát tự, chiêm tinh, Tử vi, thần số học). Chỉ dùng dữ liệu này, không tự tính lại. Người hỏi chưa đọc bài luận tổng.${ctx ? `\nBối cảnh của người hỏi: "${ctx}".` : ''}\n\nDỮ LIỆU:\n` + brief },
        { role: 'assistant', content: 'Tôi đã đọc xong dữ liệu lá số. Bạn muốn hỏi gì?' }]
-    : [{ role: 'user', content: rules(focus, ctx) + '\n\nDỮ LIỆU:\n' + brief }];
-  let maxTokens = 12288;
-  if (b.mode === 'ke') maxTokens = 3072;
+    : [{ role: 'user', content: summaryRules(focus, ctx, brief.includes('[TỬ VI')) + '\n\nDỮ LIỆU:\n' + brief }];
+  let maxTokens = reason === 'tong' ? 4096 : 12288;
+  if (b.mode === 'chuong') maxTokens = 8192;
+  else if (b.mode === 'ke') maxTokens = 3072;
   else if (b.mode === 'hd' || b.mode === 'qm-menh') maxTokens = 8192;
-  else if (b.mode === 'qm-hoi') maxTokens = 6144;
+  else if (b.mode === 'qm-hoi') maxTokens = b.long ? 6144 : 4096;
   else if (b.question && b.mode !== 'ke') {
     if (firstText) messages.push({ role: 'assistant', content: firstText });
     (Array.isArray(b.history) ? b.history.slice(-3) : []).forEach(h => {
@@ -215,7 +289,7 @@ export default async function handler(req, res) {
       ? `Câu hỏi: ${clip(b.question, 400)}\n\n[QUẺ VỪA GIEO]\n${que}\n\nHãy luận câu hỏi này bằng quẻ trên, kết hợp các lá số đã có. Dùng Markdown, ba phần ngắn:\n### Quẻ nói gì\nÝ của quẻ chủ, hào động, quẻ hỗ (diễn biến bên trong), quẻ biến (kết cục), quan hệ Thể và Dụng theo Mai Hoa, gắn vào đúng câu hỏi.\n### Kết hợp lá số\nĐối chiếu với vận hiện tại trong bát tự, tử vi, chiêm tinh, thần số. Nói rõ phần so Thể với Nhật chủ là cách ghép hiện đại, không có trong sách Mai Hoa gốc.\n### Gợi ý\n2–3 việc cụ thể nên cân nhắc.\nGiọng gợi mở, không phán chắc thành hay bại, không dọa. Không chép dài kinh văn. Không tâng bốc, không tự gán hoàn cảnh người hỏi chưa nói. KHÔNG hỏi lại người hỏi, vì quẻ chỉ gieo một lần và ở đây không có chỗ trả lời. Nếu câu hỏi thiếu bối cảnh thì chia trường hợp thật ngắn (ví dụ: nếu đang có người thì…, nếu chưa thì…) rồi kết thúc. Khoảng 350–550 từ.\n${STYLE}`
       : `Câu hỏi: ${clip(b.question, 400)}\n\n${b.style === 'thay' ? thayRules() : askRules()}`;
     messages.push({ role: 'user', content: qText });
-    maxTokens = 6144;
+    maxTokens = reason === 'hoi' ? (que ? 5120 : 4096) : 6144; // câu hỏi 1 điểm trả lời ngắn; "giải thích kỹ" và Hợp nhau dài hơn
   }
 
   // Thử lần lượt từng nguồn cho tới khi có chữ đầu tiên
@@ -248,17 +322,30 @@ export default async function handler(req, res) {
     return res.status(502).json({ error: msg + note });
   }
 
-  res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no',
+  // AI đã trả lời được: lúc này mới trừ điểm. Không đủ (bấm hai nơi cùng lúc) thì dừng, không gửi chữ.
+  let spent = null;
+  if (charge) {
+    try { spent = await rpc('points_spend', { p_reason: reason, p_ckey: ckey, p_ref: chapter }, token); }
+    catch (e) { console.error('points spend:', e.status, e.message); try { await gen.return(); } catch (x) {}
+      return res.status(e.code === 'ke_max' ? 429 : 503).json({ error: e.code === 'ke_max' ? 'Hôm nay bạn kể đủ 10 lần rồi, mai kể tiếp nhé.' : 'Chưa trừ được điểm nên chưa gửi bài, thử lại sau ít phút.' }); }
+    if (!spent.ok) { try { await gen.return(); } catch (x) {} return res.status(402).json({ error: NEED_MSG(spent.cost, spent.balance), need: spent.cost, balance: spent.balance }); }
+  }
+
+  res.writeHead(200, {
+    ...(spent ? { 'X-Points-Cost': String(spent.cost), 'X-Points-Balance': String(spent.balance) } : {}), 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no',
     // Chỉ chủ trang (nhập đúng OWNER_CODE) mới được biết model nào trả lời và các nguồn đã hỏng trước đó
     ...(owner ? { 'X-AI-Model': encodeURIComponent(prettyName(used.model)), 'X-AI-Owner': encodeURIComponent(`${used.model} · chữ đầu sau ${((Date.now() - tStart) / 1000).toFixed(1)} giây${tried.length ? ' · đã bỏ qua: ' + tried.join('; ') : ''}`) } : {}),
-    'Access-Control-Expose-Headers': 'X-AI-Model, X-AI-Owner' });
+    'Access-Control-Expose-Headers': 'X-AI-Model, X-AI-Owner, X-Points-Cost, X-Points-Balance' });
   res.write(first);
+  let all = first, cut = false;
   try {
-    for (;;) { const r = await gen.next(); if (r.done) break; if (r.value !== THINK) res.write(r.value); }
+    for (;;) { const r = await gen.next(); if (r.done) break; if (r.value !== THINK) { res.write(r.value); all += r.value; } }
   } catch (e) {
-    console.error('AI stream cut:', used.model, e.message);
+    console.error('AI stream cut:', used.model, e.message); cut = true;
     res.write('\u0000ERR:AI bị gián đoạn giữa chừng.');
   }
-  if (!owner) list.push(now); // chỉ tính lượt khi đã có câu trả lời
+  // lưu tóm tắt / chương vừa viết để lần sau trả lại bản này
+  if (cacheKind && !cut && all.trim().length > 50) { try { await rpc('points_cache_put', { p_ckey: ckey, p_kind: cacheKind, p_text: all }, token); } catch (e) { console.error('cache put:', e.message); } }
+  if (!owner && !charge) list.push(now); // chỉ tính lượt khi đã có câu trả lời
   res.end();
 }
