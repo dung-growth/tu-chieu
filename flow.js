@@ -396,7 +396,7 @@
         }
         return;
       }
-      const it = document.createElement('div'); it.className = 'fl-ke-it'; it.innerHTML = `<div class="fl-ke-q">${esc(q)}</div>${risky(q) ? HELP : ''}<div class="fl-ke-a"><p class="muted">Đang nghe…</p></div>`;
+      const it = document.createElement('div'); it.className = 'fl-ke-it'; it.innerHTML = `<div class="fl-ke-q">${esc(q)}</div>${risky(q) ? HELP : ''}<div class="fl-ke-a"><div class="fl-think sm">${DD('G')}<p class="fl-wait">Đang nghe<span class="fl-dots"><i></i><i></i><i></i></span></p></div></div>`;
       box.querySelector('.fl-ke-list').append(it); const a = it.querySelector('.fl-ke-a');
       ta.value = ''; ta.disabled = f.querySelector('button').disabled = true; st.textContent = '';
       keCtl = new AbortController(); let text = '';
@@ -446,8 +446,7 @@
     buildDone(secs);
   }
   function startRead() { $('#aiGo').click(); synth.classList.add('streaming'); synth.classList.remove('has-err', 'has-luan', 'show-full'); chHead.hidden = lFoot.hidden = true; chList.innerHTML = '';
-        say.innerHTML = `<span class="fl-lab">Bốn lá số cùng nói</span><p class="fl-wait">Đang đọc chéo bốn lá số<span class="fl-dots"><i></i><i></i><i></i></span></p>${DD('B') || '<div class="fl-skel"><i></i><i></i><i style="width:62%"></i></div>'}`;
-        const w = say.querySelector('.fl-wait'), d = say.querySelector('.dd-b'); if (w && d) d.after(w); }
+        say.innerHTML = `<span class="fl-lab">Bốn lá số cùng nói</span><div class="fl-think">${DD('H') || '<div class="fl-skel"><i></i><i></i><i style="width:62%"></i></div>'}<p class="fl-wait">Đang đọc chéo bốn lá số<span class="fl-dots"><i></i><i></i><i></i></span></p></div>`; }
   function buildDone(secs) {
     synth.classList.add('has-luan'); synth.classList.remove('streaming', 'has-err');
     const get = sec => ({ title: sec.querySelector('.rd-toggle').textContent.trim(), body: sec.querySelector('.rd-body') });
@@ -515,7 +514,7 @@
     if (cached) { UI.openSheet(shell(UI.md(cached)), from); popFrom(from); chOpen = true; return; }
     const P = window.TCPTS;
     if (P && P.on && !P.logged()) { P.askLogin('Đăng nhập để đọc miễn phí 1 chương tự chọn. Các chương khác 3 điểm mỗi chương.'); return; }
-    UI.openSheet(shell(`<p class="fl-wait">Đang viết chương này<span class="fl-dots"><i></i><i></i><i></i></span></p>`), from); popFrom(from); chOpen = true;
+    UI.openSheet(shell(`<div class="fl-think">${DD('H')}<p class="fl-wait">Đang viết chương này<span class="fl-dots"><i></i><i></i><i></i></span></p></div>`), from); popFrom(from); chOpen = true;
     const out = $('#sheet .fl-ch-out');
     try {
       const text = await UI.aiStream({ mode: 'chuong', chapter: c.k, brief: UI.brief(), first: UI.first(), focus: ($('#focus') || {}).value, ctx: ($('#ctx') || {}).value || '' }, t => { if (out.isConnected) out.innerHTML = UI.md(t); });

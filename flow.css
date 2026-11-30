@@ -588,3 +588,27 @@ html,body.flow{overflow-x:clip}
 .seg label:has(input[type=radio]:checked){background:var(--ink);color:var(--paper);font-weight:650;box-shadow:none}
 .seg label:has(input[type=radio]:checked)::before{content:'✓';margin-right:6px;font-size:.9em}
 .seg label:has(input[type=radio]:not(:checked)):hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+
+/* người que chờ AI: G đang nghĩ, H đang viết */
+.dd-g,.dd-h{display:block;width:100%;max-width:260px;margin:2px 0 4px}
+.dd .tk-body{animation:tk-nod 3.2s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes tk-nod{0%,100%{rotate:0deg}50%{rotate:-2.5deg}}
+.dd .tk-b1,.dd .tk-b2,.dd .tk-cloud{animation:tk-pop 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center;opacity:0}
+.dd .tk-b2{animation-delay:.25s} .dd .tk-cloud{animation-delay:.5s}
+@keyframes tk-pop{0%{opacity:0;scale:.6}20%,80%{opacity:1;scale:1}100%{opacity:0;scale:1.05}}
+.dd .tk-star{animation:tk-spin 2.4s ease-in-out infinite;animation-delay:.5s;transform-box:fill-box;transform-origin:center;opacity:0}
+@keyframes tk-spin{0%{opacity:0;rotate:-15deg;scale:.4}30%{opacity:1;rotate:0deg;scale:1.15}60%{opacity:1;rotate:8deg;scale:.9}80%{opacity:1;rotate:0deg;scale:1}100%{opacity:0;rotate:0deg;scale:.6}}
+.dd .tk-eye{animation:tk-blink 3.6s infinite;transform-box:fill-box;transform-origin:center}
+@keyframes tk-blink{0%,92%,100%{scale:1 1}95%{scale:1 .1}}
+.dd .wr-hand{animation:wr-scrib .5s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:0% 0%}
+@keyframes wr-scrib{from{translate:0 0;rotate:0deg}to{translate:2px 1px;rotate:-3deg}}
+.dd .wr-ln{stroke-dasharray:1;stroke-dashoffset:1;animation:wr-ln 3.2s ease-in-out infinite}
+.dd .wr-ln1{animation-delay:.6s} .dd .wr-ln2{animation-delay:1.2s} .dd .wr-ln3{animation-delay:1.8s}
+@keyframes wr-ln{0%{stroke-dashoffset:1}25%,85%{stroke-dashoffset:0}100%{stroke-dashoffset:0;opacity:0}}
+.dd .wr-star{animation:tk-spin 3.2s ease-in-out infinite;animation-delay:2.2s;transform-box:fill-box;transform-origin:center;opacity:0}
+.fl-think{display:flex;flex-direction:column;align-items:flex-start;gap:0;margin:4px 0}
+.fl-think .fl-wait{margin:0}
+.fl-think.sm .dd{max-width:170px}
+
+/* lúc đang đọc lần đầu: người que hiện ở khối Bốn lá số cùng nói, không lặp thêm ở bên dưới */
+.fl-luan.streaming #aiOut .fl-think{display:none}

@@ -2096,7 +2096,7 @@ function renderHD(){
 }
 async function hdAI(){
   const out = $('#hdAiOut'), btn = $('#hdAiGo'), i = R.input, { c, vary } = R.hd, many = Object.entries(vary).filter(([, v]) => v.size > 1);
-  out.innerHTML = '<p class="muted">Đang đọc biểu đồ…</p>'; ctl = new AbortController(); busy(true); btn.disabled = true;
+  out.innerHTML = thinking('Đang đọc biểu đồ', 'h'); ctl = new AbortController(); busy(true); btn.disabled = true;
   const head = `NGƯỜI XEM: ${i.gender==='nam'?'Nam':'Nữ'}, sinh ${fmtDate(i.date)} ${i.timeMode==='exact'?i.time:i.timeLabel} tại ${i.place}.\n`;
   try {
     const text = await callAI({ mode: 'hd', brief: head + HD.brief(c, many.length ? `KHÔNG CHẮC vì thiếu giờ sinh chính xác: ${many.map(([k, v]) => k + ' có thể là ' + [...v].join(' hoặc ')).join('; ')}.` : '').replace(/ \(hệ phụ[^)]*\)/, ''), focus: $('#focus').value, ctx: readInput().ctx }, t => { out.innerHTML = md(t); });
@@ -2174,7 +2174,7 @@ function renderQM(){
 }
 async function qmMenhAI(){
   const out = $('#qmAiOut'), btn = $('#qmAiGo'), i = R.input, { c } = R.qm;
-  out.innerHTML = '<p class="muted">Đang đọc mệnh bàn…</p>'; ctl = new AbortController(); busy(true); btn.disabled = true;
+  out.innerHTML = thinking('Đang đọc mệnh bàn', 'h'); ctl = new AbortController(); busy(true); btn.disabled = true;
   const head = `NGƯỜI XEM: ${i.gender === 'nam' ? 'Nam' : 'Nữ'}, sinh ${fmtDate(i.date)} ${i.timeMode === 'exact' ? i.time : i.timeLabel} tại ${i.place}.\n`;
   try {
     const long = qmMenhAI.long; qmMenhAI.long = false;
@@ -2198,7 +2198,7 @@ async function qmAsk(){
     <div class="qm-body"><div>${qmGrid(c, roles)}</div><div><div class="label" style="margin-bottom:6px">Máy chấm nhanh</div>${qmQuick(c, roles)}<div class="ai-out" id="qmHoiAi"></div></div></div></div>`;
   const a = $('#qmHoiAi');
   if (saved && saved.answer) { a.innerHTML = md(saved.answer); qmMore(a, () => qmLong(c, q, topic, a)); qmChat(c, q, topic, saved.answer, saved.thread || []); return; }
-  a.innerHTML = '<p class="muted">Đang luận bàn…</p>'; ctl = new AbortController(); busy(true); $('#qmGo').disabled = true;
+  a.innerHTML = thinking('Đang luận bàn', 'g', true); ctl = new AbortController(); busy(true); $('#qmGo').disabled = true;
   try {
     const text = await callAI({ mode: 'qm-hoi', brief: QM.brief(c, 'hoi', topic), question: q, topic: QM.TOPICS[topic].name, focus: $('#focus').value, ctx: readInput().ctx }, x => { a.innerHTML = md(x); });
     try { localStorage.setItem(QM_KEY(q, topic), JSON.stringify({ t, answer: text })); } catch(e) {}
@@ -2215,7 +2215,7 @@ function qmChat(c, q, topic, firstAns, thread){
   box.innerHTML = `<div class="qm-thread"></div><div class="chat-row"><input class="qm-fu" maxlength="300" placeholder="Trả lời hoặc hỏi thêm"><button type="button" class="btn-ghost qm-fu-go">Gửi</button></div>`;
   $('#qmHoiOut .qm-res').append(box);
   const list = box.querySelector('.qm-thread'), inp = box.querySelector('.qm-fu'), go = box.querySelector('.qm-fu-go');
-  const show = (fq, fa) => { const d = document.createElement('div'); d.className = 'qa'; d.innerHTML = `<div class="q">${esc(fq)}</div><div class="a">${fa ? md(fa) : '<p class="muted">Đang luận tiếp…</p>'}</div>`; list.append(d); return d.querySelector('.a'); };
+  const show = (fq, fa) => { const d = document.createElement('div'); d.className = 'qa'; d.innerHTML = `<div class="q">${esc(fq)}</div><div class="a">${fa ? md(fa) : thinking('Đang luận tiếp', 'g', true)}</div>`; list.append(d); return d.querySelector('.a'); };
   thread.forEach(x => show(x.q, x.a));
   const send = async () => {
     const fu = inp.value.trim(); if (!fu) return; inp.value = '';
@@ -2233,7 +2233,7 @@ function qmChat(c, q, topic, firstAns, thread){
 // Nút "Giải thích kỹ hơn": gọi lại AI với cùng bàn, bản dài (tốn thêm 1 lượt)
 function qmMore(box, fn){ const b = document.createElement('button'); b.type = 'button'; b.className = 'btn-ghost btn-sm qa-more'; b.innerHTML = 'Giải thích kỹ hơn<span class="pts-old"> (thêm 1 lượt)</span>'; b.onclick = () => { b.remove(); fn(); }; box.append(b); }
 async function qmLong(c, q, topic, a){
-  const more = document.createElement('div'); more.className = 'qm-long'; more.innerHTML = '<p class="muted">Đang viết bản giải thích kỹ…</p>'; a.append(more);
+  const more = document.createElement('div'); more.className = 'qm-long'; more.innerHTML = thinking('Đang viết bản giải thích kỹ', 'h', true); a.append(more);
   ctl = new AbortController(); busy(true);
   try { await callAI({ mode: 'qm-hoi', long: true, brief: QM.brief(c, 'hoi', topic), question: q, topic: QM.TOPICS[topic].name, focus: $('#focus').value, ctx: readInput().ctx }, x => { more.innerHTML = md(x); }); more.insertAdjacentHTML('beforeend', byNote()); }
   catch(e) { if (e.name !== 'AbortError') more.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
@@ -2384,7 +2384,7 @@ function hopBrief(){
   return L.join('\n');
 }
 async function hopAI(){
-  const out = $('#hopAi'); out.innerHTML = '<p class="muted">Đang đọc hai lá số…</p>';
+  const out = $('#hopAi'); out.innerHTML = thinking('Đang đọc hai lá số', 'h');
   ctl = new AbortController(); busy(true); $('#hopAiGo').disabled = true;
   try {
     const text = await callAI({ brief: brief() + '\n\n' + hopBrief(), focus: 'tình cảm và các mối quan hệ', ctx: readInput().ctx,
@@ -2484,6 +2484,8 @@ function resetAI(){ clearToc(); history = []; firstText = ''; lastText=''; $('#q
 function busy(on){ $('#aiGo').disabled = on; $('#askGo').disabled = on; $('#castGo').disabled = on; $('#aiStop').hidden = !on; }
 $('#aiStop').onclick = () => ctl && ctl.abort();
 
+// Người que chờ AI: 'g' đang nghĩ (câu hỏi), 'h' đang viết (bài dài)
+function thinking(text, kind = 'g', small = false){ const d = (window.DOODLE && DOODLE[kind.toUpperCase()]) || ''; return `<div class="fl-think${small ? ' sm' : ''}">${d}<p class="fl-wait">${text}<span class="fl-dots"><i></i><i></i><i></i></span></p></div>`; }
 // Gọi /api/luangiai, đọc chữ trả về dần dần
 async function callAI(payload, onText){
   const code = $('#code').value.trim();
@@ -2511,7 +2513,7 @@ $('#aiGo').onclick = async () => {
     catch(e) { document.dispatchEvent(new CustomEvent('tc:read-cancel')); if (e.name !== 'AbortError') $('#aiStatus').innerHTML = `<span class="err">${esc(e.message)}</span>`; return; } }
   clearToc();
   ctl = new AbortController(); busy(true); $('#aiCopy').hidden = true;
-  $('#aiOut').innerHTML = '<p class="muted">Đang đọc bốn lá số và suy nghĩ…</p>'; $('#aiStatus').textContent = '';
+  $('#aiOut').innerHTML = thinking('Đang đọc bốn lá số', 'h'); $('#aiStatus').textContent = '';
   try {
     const text = await callAI(payload, t => { $('#aiOut').innerHTML = md(t); });
     firstText = lastText = text; $('#chat').hidden = false; $('#aiCopy').hidden = false; $('#aiPdf').hidden = false; updateSteps();
@@ -2535,7 +2537,7 @@ function failAsk(box, q, e, gotText, retry){
 async function ask(){
   const q = $('#ask').value.trim(); if (!q) return;
   $('#ask').value=''; $('#askStatus').textContent=''; ctl = new AbortController(); busy(true);
-  const box = document.createElement('div'); box.className = 'qa'; box.innerHTML = `<div class="q">${esc(q)}</div><div class="a"><p class="muted">Đang suy nghĩ…</p></div>`; $('#qaList').append(box);
+  const box = document.createElement('div'); box.className = 'qa'; box.innerHTML = `<div class="q">${esc(q)}</div><div class="a">${thinking('Đang suy nghĩ', 'g', true)}</div>`; $('#qaList').append(box);
   const a = box.querySelector('.a'); let got = false;
   try {
     const text = await callAI({ brief: brief() + hdBrief(q) + qmBriefFor(q), focus: $('#focus').value, ctx: readInput().ctx, first: firstText, history: history.slice(-3), question: q, style: ask.long ? '' : 'thay' }, t => { got = !!t; a.innerHTML = md(t); });
@@ -2581,7 +2583,7 @@ async function castAsk(qArg, listEl){
   }
   const que = saved ? saved.que : ICHING.cast(new Date());
   try { localStorage.setItem(QUE_KEY(q), JSON.stringify({ que })); } catch(e) {}
-  box.innerHTML = `<div class="q">Gieo quẻ · ${esc(q)}</div>${queCard(que)}<div class="a"><p class="muted">Đang luận quẻ…</p></div>`;
+  box.innerHTML = `<div class="q">Gieo quẻ · ${esc(q)}</div>${queCard(que)}<div class="a">${thinking('Đang luận quẻ', 'g', true)}</div>`;
   const a = box.querySelector('.a'); let got = false;
   ctl = new AbortController(); busy(true);
   try {
