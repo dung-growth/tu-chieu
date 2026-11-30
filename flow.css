@@ -612,3 +612,20 @@ html,body.flow{overflow-x:clip}
 
 /* lúc đang đọc lần đầu: người que hiện ở khối Bốn lá số cùng nói, không lặp thêm ở bên dưới */
 .fl-luan.streaming #aiOut .fl-think{display:none}
+
+/* ===== Đợt chốt giá 30/11 ===== */
+/* gợi ý câu hỏi tiếp dưới mỗi câu trả lời */
+.qa-sug{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:12px 0 2px}
+.qa-sug > span{width:100%;margin-bottom:2px}
+.qa-sug .sug-q{white-space:normal;text-align:left;line-height:1.35;padding:7px 12px}
+/* bỏ nút Sao chép lời nhắc */
+#copyPrompt,#promptBox{display:none!important}
+/* ô hỏi nổi ở góc dưới không còn đè cụm Danh sách / Dạng ô: đưa cụm sang trái, chừa chỗ cuối trang */
+.fl-chap-h{justify-content:flex-start;gap:12px}
+.fl-chap-h .fl-ch-all{margin-left:0;order:3}
+.fl-chap-h .fl-vtog{order:2}
+body.flow.has-result{padding-bottom:calc(140px + env(safe-area-inset-bottom))}
+/* nút nhắc mỗi ngày ở thẻ Hôm nay */
+.fl-push{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 0;padding:10px 12px;border-radius:var(--r);background:var(--sunken);font-size:14px;color:var(--ink-2)}
+.fl-push[hidden]{display:none} .fl-push > span{flex:1 1 220px}
+:root[data-skin=vui] .fl-push{border:2px solid var(--ink)}

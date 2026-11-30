@@ -70,7 +70,8 @@ alter table public.profiles add column if not exists sync_ke_at timestamptz;
 
 -- ============================================================
 -- ĐIỂM (thêm 30/11/2026). Chạy lại cả file vẫn an toàn.
--- 100 người đăng nhập đầu tiên được tặng 100 điểm, người sau không được tặng (vẫn đọc miễn phí 1 chương mỗi lá số).
+-- 100 người đăng nhập đầu tiên được tặng 100 điểm, người sau không được tặng.
+-- Miễn phí cho 2 lá số đầu của mỗi tài khoản (của mình + 1 người): tóm tắt và 1 chương tự chọn mỗi lá số. Lá số thứ 3 trở đi tốn điểm.
 -- Điểm là quà tặng, không mua bán, không đổi ra tiền.
 -- Bảng giá nằm ở hàm points_cost bên dưới: sửa giá thì sửa ở đó rồi chạy lại.
 -- Người dùng chỉ ĐỌC được điểm của mình; cộng trừ chỉ đi qua các hàm bên dưới.
@@ -160,43 +161,53 @@ language sql security definer set search_path = '' as $$
   select greatest(0, 100 - count(*))::int from public.credits where rank <= 100;
 $$;
 
+-- Lá số này có nằm trong 2 lá số miễn phí của tài khoản không (2 lá số đầu tiên đã đọc tóm tắt hoặc mở chương miễn phí)
+create or replace function public.points_free_chart(uid uuid, p_ckey text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  with seen as (
+    select ckey, min(t) t from (
+      select ckey, first_at t from public.ai_cache where user_id = uid and kind = 'tong'
+      union all select ckey, created_at from public.unlocks where user_id = uid and free) x
+    group by ckey)
+  select exists (select 1 from (select ckey from seen order by t limit 2) f where f.ckey = p_ckey)
+      or (select count(*) from seen) < 2;
+$$;
+revoke all on function public.points_free_chart(uuid, text) from public, anon, authenticated;
+
 -- BẢNG GIÁ. Trả về số điểm sẽ trừ, hoặc báo lỗi nếu không được làm.
 create or replace function public.points_cost(uid uuid, p_reason text, p_ckey text, p_ref text) returns int
 language plpgsql security definer set search_path = '' as $$
 declare n int; total int; locked int; free_left boolean;
 begin
   case p_reason
-    when 'hoi' then return 1;                 -- hỏi một câu
-    when 'ky' then return 2;                  -- viết kỹ hơn
-    when 'sau' then return 10;                -- luận sâu: Human Design (ref hd), Kỳ Môn mệnh bàn (ref qm-menh)
-    when 'qmdai' then                         -- Kỳ Môn mệnh bàn bản dài: 2 nếu đã trả bản thường cho lá số này, chưa thì 10
-      return case when exists (select 1 from public.credit_log where user_id = uid and reason = 'sau' and ref = 'qm-menh' and ckey is not distinct from p_ckey) then 2 else 10 end;
-    when 'hop' then return 15;                -- Hợp nhau
-    when 'tong' then                          -- bài tóm tắt: "Viết lại" 10; lá số mới miễn phí, tối đa 5 lá số mới mỗi ngày, quá thì 10
+    when 'hoi' then return 2;                 -- hỏi một câu, gieo quẻ, Kỳ Môn hỏi việc
+    when 'ky' then return 3;                  -- giải thích kỹ hơn
+    when 'sau', 'hop' then                    -- luận sâu 10: Human Design (ref hd), Kỳ Môn mệnh bàn (ref qm-menh); Hợp nhau 25 (ref hop:…). Đã viết thì đọc lại 0
+      if exists (select 1 from public.ai_cache where user_id = uid and ckey is not distinct from p_ckey and kind = p_ref) then return 0; end if;
+      return case when p_reason = 'hop' then 25 else 10 end;
+    when 'tong' then                          -- bài tóm tắt: "Viết lại" 10; 2 lá số đầu của tài khoản miễn phí, lá số thứ 3 trở đi 5
       if p_ref = 'viet-lai' then return 10; end if;
       if exists (select 1 from public.ai_cache where user_id = uid and ckey = p_ckey and kind = 'tong') then return 0; end if;
-      select count(*) into n from public.ai_cache where user_id = uid and kind = 'tong'
-        and (first_at at time zone 'Asia/Ho_Chi_Minh')::date = (now() at time zone 'Asia/Ho_Chi_Minh')::date;
-      return case when n >= 5 then 10 else 0 end;
-    when 'ke' then                            -- Kể nghe: 3 lần đầu mỗi ngày miễn phí, sau đó 1, tối đa 10
+      return case when public.points_free_chart(uid, p_ckey) then 0 else 5 end;
+    when 'ke' then                            -- Kể nghe: lần đầu mỗi ngày miễn phí, sau đó 1, tối đa 10
       select count(*) into n from public.credit_log where user_id = uid and reason = 'ke'
         and (created_at at time zone 'Asia/Ho_Chi_Minh')::date = (now() at time zone 'Asia/Ho_Chi_Minh')::date;
       if n >= 10 then raise exception 'ke_max'; end if;
-      return case when n < 3 then 0 else 1 end;
-    when 'chuong' then                        -- một chương: đã mở thì 0, chương miễn phí đầu tiên 0, còn lại 3
+      return case when n < 1 then 0 else 1 end;
+    when 'chuong' then                        -- một chương: đã mở thì 0, chương miễn phí đầu tiên 0, còn lại 5
       if p_ckey is null or p_ref is null then raise exception 'bad_chapter'; end if;
       if exists (select 1 from public.unlocks where user_id = uid and ckey = p_ckey and chapter = p_ref) then return 0; end if;
       free_left := not exists (select 1 from public.unlocks where user_id = uid and ckey = p_ckey and free)
-        and (select count(*) from public.unlocks where user_id = uid and free) < 5;
-      return case when free_left then 0 else 3 end;
-    when 'full' then                          -- mở hết: 3 điểm mỗi chương còn khóa, tối đa 10
+        and public.points_free_chart(uid, p_ckey);
+      return case when free_left then 0 else 5 end;
+    when 'full' then                          -- mở hết: 5 điểm mỗi chương còn khóa, tối đa 25
       if p_ckey is null or p_ref is null then raise exception 'bad_chapter'; end if;
       select count(*) into total from unnest(string_to_array(p_ref, ',')) c(k)
         where not exists (select 1 from public.unlocks u where u.user_id = uid and u.ckey = p_ckey and u.chapter = c.k);
       free_left := not exists (select 1 from public.unlocks where user_id = uid and ckey = p_ckey and free)
-        and (select count(*) from public.unlocks where user_id = uid and free) < 5;
+        and public.points_free_chart(uid, p_ckey);
       locked := greatest(0, total - case when free_left then 1 else 0 end);
-      return least(10, 3 * locked);
+      return least(25, 5 * locked);
     else raise exception 'bad_reason';
   end case;
 end $$;
@@ -228,7 +239,7 @@ begin
     insert into public.unlocks (user_id, ckey, chapter, free) values (uid, p_ckey, p_ref, c = 0);
   elsif p_reason = 'full' then
     free_left := not exists (select 1 from public.unlocks where user_id = uid and ckey = p_ckey and free)
-      and (select count(*) from public.unlocks where user_id = uid and free) < 5;
+      and public.points_free_chart(uid, p_ckey);
     insert into public.unlocks (user_id, ckey, chapter, free)
       select uid, p_ckey, k, false from unnest(string_to_array(p_ref, ',')) k on conflict do nothing;
   end if;
@@ -247,7 +258,8 @@ begin
   return json_build_object('balance', (select balance from public.credits where user_id = uid), 'rank', w->'rank', 'granted', w->'granted', 'new', w->'new',
     'unlocked', coalesce((select json_agg(chapter) from public.unlocks where user_id = uid and ckey = p_ckey), '[]'::json),
     'freeUsed', exists (select 1 from public.unlocks where user_id = uid and ckey = p_ckey and free)
-      or (select count(*) from public.unlocks where user_id = uid and free) >= 5,
+      or not public.points_free_chart(uid, p_ckey),
+    'tongCost', public.points_cost(uid, 'tong', p_ckey, null),
     'keToday', (select count(*) from public.credit_log where user_id = uid and reason = 'ke'
       and (created_at at time zone 'Asia/Ho_Chi_Minh')::date = (now() at time zone 'Asia/Ho_Chi_Minh')::date),
     'wanted', exists (select 1 from public.buy_interest where user_id = uid));
@@ -258,13 +270,16 @@ create or replace function public.points_cache_get(p_ckey text, p_kind text) ret
 language sql security definer set search_path = '' as $$
   select text from public.ai_cache where user_id = auth.uid() and ckey = p_ckey and kind = p_kind;
 $$;
--- Lưu bài vừa viết (máy chủ gọi khi AI viết xong). Chương chỉ lưu được khi đã mở.
+-- Lưu bài vừa viết (máy chủ gọi khi AI viết xong). Chương chỉ lưu được khi đã mở; Human Design, Kỳ Môn mệnh bàn, Hợp nhau chỉ khi đã trả điểm.
 create or replace function public.points_cache_put(p_ckey text, p_kind text, p_text text) returns void
 language plpgsql security definer set search_path = '' as $$
 declare uid uuid := auth.uid();
 begin
   if uid is null then raise exception 'need_login'; end if;
-  if p_kind <> 'tong' and not (p_kind like 'ch:%' and exists (select 1 from public.unlocks where user_id = uid and ckey = p_ckey and chapter = substr(p_kind, 4))) then raise exception 'bad_kind'; end if;
+  if not (p_kind = 'tong'
+    or (p_kind like 'ch:%' and exists (select 1 from public.unlocks where user_id = uid and ckey = p_ckey and chapter = substr(p_kind, 4)))
+    or (p_kind in ('hd', 'qm-menh') and exists (select 1 from public.credit_log where user_id = uid and reason = 'sau' and ref = p_kind and ckey is not distinct from p_ckey))
+    or (p_kind like 'hop:%' and exists (select 1 from public.credit_log where user_id = uid and reason = 'hop' and ref = p_kind))) then raise exception 'bad_kind'; end if;
   insert into public.ai_cache (user_id, ckey, kind, text) values (uid, p_ckey, p_kind, left(p_text, 30000))
   on conflict (user_id, ckey, kind) do update set text = excluded.text, updated_at = now();
 end $$;
@@ -290,3 +305,20 @@ grant execute on function public.points_left() to anon, authenticated;
 --   select reason, count(*) lan, -sum(delta) diem from public.credit_log where delta <= 0 group by reason order by diem desc;
 --   select count(*) muon_mua_them from public.buy_interest;
 --   select ref chuong, count(*) from public.credit_log where reason = 'chuong' group by ref order by 2 desc;
+
+-- ============================================================
+-- THÔNG BÁO MỖI SÁNG / TỐI (30/11/2026). Chỉ máy chủ đọc ghi (khóa secret), trình duyệt không đụng trực tiếp.
+-- Mỗi trình duyệt bật thông báo là một dòng: địa chỉ nhận, giọng (yen/vui), câu nhắc 14 ngày tới do trình duyệt tính sẵn.
+-- Tắt thông báo hoặc trình duyệt báo hết hạn thì dòng bị xóa.
+-- ============================================================
+create table if not exists public.push_subs (
+  endpoint text primary key,
+  keys jsonb not null,                       -- p256dh, auth của trình duyệt
+  skin text not null default 'yen',
+  lines jsonb not null default '{}'::jsonb,  -- {"2026-12-01": "câu sáng", ...}
+  evening boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.push_subs enable row level security;
+revoke all on public.push_subs from anon, authenticated;

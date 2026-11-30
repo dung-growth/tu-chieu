@@ -15,7 +15,7 @@
 //   OWNER_CODE          (tùy chọn) mã của chủ trang; nhập mã này vào ô "Mã truy cập" thì không bị giới hạn lượt, không tốn điểm
 //   POINTS_ON           đặt "1" để bật tính điểm (chạy supabase/schema.sql phần ĐIỂM trước). Cần SUPABASE_URL, SUPABASE_ANON_KEY
 
-import { askRules, hdRules, thayRules, qmHoiRules, qmMenhRules, keRules, summaryRules, chapterRules, CHAPTERS, FOCUS, STYLE } from '../prompt.js';
+import { askRules, hdRules, thayRules, qmHoiRules, qmMenhRules, keRules, summaryRules, chapterRules, hopRules, CHAPTERS, FOCUS, STYLE, SUG } from '../prompt.js';
 
 // ===== Điểm =====
 // Loại việc suy ra từ yêu cầu (máy chủ tự xác định, không tin con số trình duyệt gửi lên). Bảng giá nằm trong SQL (points_cost).
@@ -27,10 +27,10 @@ export function reasonOf(b) {
   if (b.mode === 'ke') return 'ke';
   if (b.mode === 'chuong') return 'chuong';
   if (b.mode === 'hd') return 'sau';
-  if (b.mode === 'qm-menh') return b.long ? 'qmdai' : 'sau';
+  if (b.mode === 'qm-menh') return 'sau';
   if (b.mode === 'qm-hoi') return b.long ? 'ky' : 'hoi';
   if (HOP_RE.test(brief) || HOP_RE.test(String(b.question || ''))) return 'hop';
-  if (b.question) return !b.que && b.style !== 'thay' ? 'ky' : 'hoi';
+  if (b.question) return b.que ? (b.long ? 'ky' : 'hoi') : b.style !== 'thay' ? 'ky' : 'hoi';
   return 'tong';
 }
 const FREE_ANON = new Set(['tong', 'ke']); // chưa đăng nhập vẫn dùng được (giới hạn theo IP)
@@ -199,23 +199,24 @@ export default async function handler(req, res) {
   // Điểm: xác định loại việc, ai đang dùng, đủ điểm không (chưa trừ; chỉ trừ khi AI đã có chữ đầu tiên)
   const reason = reasonOf(b), token = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
   const pts = pointsOn() && !owner;
-  const ckey = clip(b.ckey, 300) || null, chapter = reason === 'tong' ? (b.rewrite ? 'viet-lai' : null) : reason === 'sau' ? (b.mode === 'qm-menh' ? 'qm-menh' : 'hd') : reason === 'chuong' ? clip(b.chapter, 40) : reason === 'full' ? (Array.isArray(b.chapters) ? b.chapters : []).map(x => clip(x, 40)).filter(k => CHAPTERS.some(c => c.k === k)).join(',') : null;
+  const ckey = clip(b.ckey, 300) || null, chapter = reason === 'tong' ? (b.rewrite ? 'viet-lai' : null) : reason === 'sau' ? (b.mode === 'qm-menh' ? 'qm-menh' : 'hd') : reason === 'hop' ? 'hop:' + (clip(b.hopKey, 120).replace(/[^\w|.,:-]/g, '') || 'x') : reason === 'chuong' ? clip(b.chapter, 40) : reason === 'full' ? (Array.isArray(b.chapters) ? b.chapters : []).map(x => clip(x, 40)).filter(k => CHAPTERS.some(c => c.k === k)).join(',') : null;
   if (reason === 'chuong' && !CHAPTERS.some(c => c.k === chapter)) return res.status(400).json({ error: 'Không có chương này.' });
   const charge = pts && !!token;
   if ((reason === 'chuong' || reason === 'full' || reason === 'tong') && charge && !ckey) return res.status(400).json({ error: 'Thiếu lá số.' });
   // Tóm tắt và chương đã viết cho người này thì trả lại bản đã lưu: không gọi AI, không tốn điểm, không viết lại miễn phí được
-  const cacheKind = charge && ckey ? (reason === 'tong' ? 'tong' : reason === 'chuong' ? 'ch:' + chapter : null) : null;
+  // Tóm tắt, chương, Human Design, Kỳ Môn mệnh bàn, Hợp nhau: viết rồi thì trả bản lưu
+  const cacheKind = charge && ckey ? (reason === 'tong' ? 'tong' : reason === 'chuong' ? 'ch:' + chapter : reason === 'sau' || reason === 'hop' ? chapter : null) : null;
   if (cacheKind && !(reason === 'tong' && b.rewrite)) {
     try {
       const hit = await rpc('points_cache_get', { p_ckey: ckey, p_kind: cacheKind }, token);
       if (hit) { res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Points-Cost': '0', 'X-Cached': '1', 'Access-Control-Expose-Headers': 'X-Points-Cost, X-Cached' }); res.write(hit); return res.end(); }
     } catch (e) { if (e.code === 'login') return res.status(401).json({ error: 'Phiên đăng nhập đã hết, đăng nhập lại nhé.', login: true }); console.error('cache get:', e.message); }
   }
-  // Chưa đăng nhập: Kể nghe tối đa 3 lần mỗi ngày mỗi IP
-  if (pts && !token && reason === 'ke') {
+  // Chưa đăng nhập: Kể nghe 1 lần mỗi ngày mỗi IP
+  if (pts && !token && reason === 'ke' && clip(b.text, 800).trim().length >= 2) {
     const ip0 = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '?').split(',')[0].trim(), day = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
     const k = keAnon.get(ip0); const n = k && k.day === day ? k.n : 0;
-    if (n >= 3) return res.status(401).json({ error: 'Hôm nay bạn kể đủ 3 lần miễn phí. Đăng nhập để kể thêm.', login: true });
+    if (n >= 1) return res.status(401).json({ error: 'Hôm nay bạn đã kể lần miễn phí. Đăng nhập để kể thêm.', login: true });
     keAnon.set(ip0, { day, n: n + 1 });
   }
   if (pts && !token && !FREE_ANON.has(reason)) return res.status(401).json({ error: LOGIN_MSG, login: true });
@@ -264,8 +265,9 @@ export default async function handler(req, res) {
     m.push({ role: 'user', content: clip(b.text, 800) }); return m;
   };
   const summary = clip(b.first, 6000);
-  const messages = b.mode === 'chuong' ? [{ role: 'user', content: chapterRules(chapter, focus, ctx) + '\n\nDỮ LIỆU:\n' + brief + (summary ? '\n\nBÀI TÓM TẮT NGƯỜI ĐỌC ĐÃ ĐỌC:\n' + summary : '') }]
-    : b.mode === 'ke' ? keMsgs() : b.mode === 'qm-menh' ? [{ role: 'user', content: qmMenhRules(ctx, !!b.long) + '\n\nDỮ LIỆU:\n' + brief }]
+  const messages = reason === 'hop' ? [{ role: 'user', content: hopRules(ctx, clip(b.relType, 60)) + '\n\nDỮ LIỆU:\n' + brief }]
+    : b.mode === 'chuong' ? [{ role: 'user', content: chapterRules(chapter, focus, ctx) + '\n\nDỮ LIỆU:\n' + brief + (summary ? '\n\nBÀI TÓM TẮT NGƯỜI ĐỌC ĐÃ ĐỌC:\n' + summary : '') }]
+    : b.mode === 'ke' ? keMsgs() : b.mode === 'qm-menh' ? [{ role: 'user', content: qmMenhRules(ctx, true) + '\n\nDỮ LIỆU:\n' + brief }]
     : b.mode === 'qm-hoi' ? qmThread(b, ctx, brief)
     : b.mode === 'hd'
     ? [{ role: 'user', content: hdRules(ctx) + '\n\nDỮ LIỆU:\n' + brief }]
@@ -274,11 +276,11 @@ export default async function handler(req, res) {
        { role: 'assistant', content: 'Tôi đã đọc xong dữ liệu lá số. Bạn muốn hỏi gì?' }]
     : [{ role: 'user', content: summaryRules(focus, ctx, brief.includes('[TỬ VI')) + '\n\nDỮ LIỆU:\n' + brief }];
   let maxTokens = reason === 'tong' ? 4096 : 12288;
-  if (b.mode === 'chuong') maxTokens = 8192;
+  if (b.mode === 'chuong' || reason === 'hop') maxTokens = 8192;
   else if (b.mode === 'ke') maxTokens = 3072;
   else if (b.mode === 'hd' || b.mode === 'qm-menh') maxTokens = 8192;
   else if (b.mode === 'qm-hoi') maxTokens = b.long ? 6144 : 4096;
-  else if (b.question && b.mode !== 'ke') {
+  else if (b.question && b.mode !== 'ke' && reason !== 'hop') {
     if (firstText) messages.push({ role: 'assistant', content: firstText });
     (Array.isArray(b.history) ? b.history.slice(-3) : []).forEach(h => {
       messages.push({ role: 'user', content: clip(h.q, 400) });
@@ -286,7 +288,7 @@ export default async function handler(req, res) {
     });
     const que = clip(b.que, 2000);
     const qText = que
-      ? `Câu hỏi: ${clip(b.question, 400)}\n\n[QUẺ VỪA GIEO]\n${que}\n\nHãy luận câu hỏi này bằng quẻ trên, kết hợp các lá số đã có. Dùng Markdown, ba phần ngắn:\n### Quẻ nói gì\nÝ của quẻ chủ, hào động, quẻ hỗ (diễn biến bên trong), quẻ biến (kết cục), quan hệ Thể và Dụng theo Mai Hoa, gắn vào đúng câu hỏi.\n### Kết hợp lá số\nĐối chiếu với vận hiện tại trong bát tự, tử vi, chiêm tinh, thần số. Nói rõ phần so Thể với Nhật chủ là cách ghép hiện đại, không có trong sách Mai Hoa gốc.\n### Gợi ý\n2–3 việc cụ thể nên cân nhắc.\nGiọng gợi mở, không phán chắc thành hay bại, không dọa. Không chép dài kinh văn. Không tâng bốc, không tự gán hoàn cảnh người hỏi chưa nói. KHÔNG hỏi lại người hỏi, vì quẻ chỉ gieo một lần và ở đây không có chỗ trả lời. Nếu câu hỏi thiếu bối cảnh thì chia trường hợp thật ngắn (ví dụ: nếu đang có người thì…, nếu chưa thì…) rồi kết thúc. Khoảng 350–550 từ.\n${STYLE}`
+      ? `Câu hỏi: ${clip(b.question, 400)}\n\n[QUẺ VỪA GIEO]\n${que}\n\nHãy luận câu hỏi này bằng quẻ trên, kết hợp các lá số đã có. Dùng Markdown, ba phần ngắn:\n### Quẻ nói gì\nÝ của quẻ chủ, hào động, quẻ hỗ (diễn biến bên trong), quẻ biến (kết cục), quan hệ Thể và Dụng theo Mai Hoa, gắn vào đúng câu hỏi.\n### Kết hợp lá số\nĐối chiếu với vận hiện tại trong bát tự, tử vi, chiêm tinh, thần số. Nói rõ phần so Thể với Nhật chủ là cách ghép hiện đại, không có trong sách Mai Hoa gốc.\n### Gợi ý\n2–3 việc cụ thể nên cân nhắc.\nGiọng gợi mở, không phán chắc thành hay bại, không dọa. Không chép dài kinh văn. Không tâng bốc, không tự gán hoàn cảnh người hỏi chưa nói. KHÔNG hỏi lại người hỏi, vì quẻ chỉ gieo một lần và ở đây không có chỗ trả lời. Nếu câu hỏi thiếu bối cảnh thì chia trường hợp thật ngắn (ví dụ: nếu đang có người thì…, nếu chưa thì…) rồi kết thúc. ${b.long ? 'Đây là bản GIẢI THÍCH KỸ: thêm mục ### Diễn biến theo thời gian (quẻ hỗ rồi quẻ biến ứng vào giai đoạn nào), mỗi mục viết sâu hơn. Khoảng 650–900 từ.' : 'Khoảng 350–550 từ.'}\n${STYLE}\n${SUG}`
       : `Câu hỏi: ${clip(b.question, 400)}\n\n${b.style === 'thay' ? thayRules() : askRules()}`;
     messages.push({ role: 'user', content: qText });
     maxTokens = reason === 'hoi' ? (que ? 5120 : 4096) : 6144; // câu hỏi 1 điểm trả lời ngắn; "giải thích kỹ" và Hợp nhau dài hơn

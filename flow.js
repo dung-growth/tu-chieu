@@ -335,13 +335,15 @@
       
       <details class="fl-td-why"><summary>Vì sao?</summary> Bát tự, ngày ${esc(T.gz)} là ngày ${T.god} với nhật chủ ${esc(R.bazi.dayMaster)}${T.notes.length ? '; ' + esc(T.notes.join(', ')) : ''}. Chiêm tinh, Mặt Trăng ở ${T.moon ? T.moon.sign : '?'}${T.moon && T.moon.house ? ', nhà ' + T.moon.house : ''}. Lịch Việt, ngày ${T.dayThan}, giờ hoàng đạo theo 12 thần. Thần số, số ngày cá nhân ${T.pday.n}.</details>
       <div class="fl-ck"></div>
-      <div class="fl-ke"></div>`;
+      <div class="fl-ke"></div>
+      <div class="fl-push" hidden></div>`;
     const go = v => { renderToday(R, v); anim(todayBox, [{ opacity: .3, transform: 'perspective(900px) rotateX(8deg) translateY(6px)' }, { opacity: 1, transform: 'none' }], 380); };
     todayBox.querySelector('input[type=date]').onchange = e => e.target.value && go(e.target.value);
     todayBox.querySelectorAll('[data-step]').forEach(bt => bt.onclick = () => { const [y, m, d] = ymd.split('-').map(Number); go(localYmd(new Date(y, m - 1, d + +bt.dataset.step))); });
     const tb = todayBox.querySelector('[data-today]'); if (tb) tb.onclick = () => go(localYmd(new Date()));
     const dayTxt = `Ngày ${T.thu}, ${T.d}/${T.m}/${T.y} (${T.gz}${T.lunar ? ', ' + T.lunar : ''}): chủ đề "${T.theme}"; ngày ${T.god} với nhật chủ; ${T.hoang ? 'hoàng đạo' : 'hắc đạo'} ${T.dayThan}${T.notes.length ? '; ' + T.notes.join(', ') : ''}; nên: ${T.nen.join('; ')}; nên tránh: ${T.tranh.join('; ')}; giờ tốt: ${T.gio.map(g => g.gio).join(', ') || 'không'}; Mặt Trăng ở ${T.moon ? T.moon.sign : '?'}${T.moon && T.moon.house ? ' nhà ' + T.moon.house : ''}${mood ? ' (' + mood + ')' : ''}; số ngày cá nhân ${T.pday.n}.`;
     lastYmd = ymd; renderKe(R, ymd, isToday, dayTxt); moodTip(T, ymd); renderCheck(R, T, ymd, isToday);
+    document.dispatchEvent(new CustomEvent('tc:today', { detail: { isToday } })); // push.js gắn nút "Nhắc tôi mỗi ngày"
   }
 
   /* ---------- Kể nghe: than riêng, chỉ lưu trên máy này ---------- */
@@ -372,11 +374,12 @@
     const item = e => `<div class="fl-ke-it"><div class="fl-ke-q">${esc(e.q)}</div>${risky(e.q) ? HELP : ''}<div class="fl-ke-a">${UI.md(e.a)}</div></div>`;
     // có điểm: 3 lần đầu mỗi ngày miễn phí, sau đó 1 điểm, tối đa 10 (đếm theo tài khoản); chưa đăng nhập: 3 lần
     const P = window.TCPTS, pon = !!(P && P.on), pin = pon && P.logged();
-    const used = pin ? Math.max(P.state.keToday, list.length) : list.length, max = pin ? 10 : KE_MAX, left = max - used, paid = pin && used >= KE_MAX;
+    const keFree = pon ? 1 : KE_MAX; // có điểm: lần đầu mỗi ngày miễn phí; chưa bật điểm: như cũ 3 lần
+    const used = pin ? Math.max(P.state.keToday, list.length) : list.length, max = pin ? 10 : keFree, left = max - used, paid = pin && used >= keFree;
     box.innerHTML = `${isToday ? `<div class="fl-ke-top">${list.length ? '' : DD('C')}<h4>Hôm nay của bạn thế nào?</h4></div>` : list.length ? '<h4>Bạn đã kể hôm đó</h4>' : ''}
       <div class="fl-ke-list">${list.map(item).join('')}</div>
-      ${isToday ? (left > 0 ? `<form class="fl-ke-f"><textarea rows="2" maxlength="800" placeholder="${list.length ? 'Kể tiếp…' : 'Kể nghe, chuyện gì cũng được…'}" aria-label="Kể chuyện hôm nay"></textarea><button type="submit" class="btn-primary btn-sm">Gửi${paid ? '<span class="pts-tag"> · 1 điểm</span>' : ''}</button></form>${pin && !paid ? `<p class="small muted fl-ke-left">Hôm nay còn ${KE_MAX - used} lần miễn phí, sau đó 1 điểm mỗi lần.</p>` : ''}`
-        : pon && !pin ? `<p class="small muted">Hôm nay bạn kể đủ ${KE_MAX} lần miễn phí rồi. <button type="button" class="fl-link fl-ke-login">Đăng nhập</button> để kể thêm (1 điểm mỗi lần).</p>`
+      ${isToday ? (left > 0 ? `<form class="fl-ke-f"><textarea rows="2" maxlength="800" placeholder="${list.length ? 'Kể tiếp…' : 'Kể nghe, chuyện gì cũng được…'}" aria-label="Kể chuyện hôm nay"></textarea><button type="submit" class="btn-primary btn-sm">Gửi${paid ? '<span class="pts-tag"> · 1 điểm</span>' : ''}</button></form>${pin && !paid ? `<p class="small muted fl-ke-left">Hôm nay còn ${keFree - used} lần miễn phí, sau đó 1 điểm mỗi lần.</p>` : ''}`
+        : pon && !pin ? `<p class="small muted">Hôm nay bạn đã kể lần miễn phí rồi. <button type="button" class="fl-link fl-ke-login">Đăng nhập</button> để kể thêm (1 điểm mỗi lần).</p>`
         : `<p class="small muted">Hôm nay bạn kể đủ ${max} lần rồi, mai kể tiếp nhé.</p>`) : ''}
       <p class="fl-ke-st small" aria-live="polite"></p>
       ${days ? `<p class="fl-ke-note small"><button type="button" class="fl-ke-old">Những ngày đã kể (${days})</button></p>` : ''}`;
@@ -495,12 +498,12 @@
   // nhãn trên từng chương: Đã mở / Miễn phí / 3 điểm, và nút Mở hết
   function allCost() { const P = window.TCPTS; if (!P || !P.on) return 0;
     const locked = curChs.filter(c => !P.state.unlocked.has(c.k) && !lsGet(chKey(c.k))).length;
-    return Math.min(10, 3 * Math.max(0, locked - (P.state.freeUsed ? 0 : 1))); }
+    return Math.min(25, 5 * Math.max(0, locked - (P.state.freeUsed ? 0 : 1))); }
   function paintCh() {
     const P = window.TCPTS, on = !!(P && P.on);
     chList.querySelectorAll('[data-k]').forEach(b => { const k = b.dataset.k, p = b.querySelector('.fl-ch-p'); if (!p) return;
       const done = !!lsGet(chKey(k)) || (on && P.state.unlocked.has(k));
-      p.textContent = !on ? '' : done ? 'Đã mở' : !P.logged() || !P.state.freeUsed ? 'Miễn phí 1 chương' : '3 điểm';
+      p.textContent = !on ? '' : done ? 'Đã mở' : !P.logged() || !P.state.freeUsed ? 'Miễn phí 1 chương' : '5 điểm';
       p.className = 'fl-ch-p' + (done ? ' done' : ''); });
     const n = allCost(); allBtn.hidden = !on || !curChs.length || n === 0; allBtn.textContent = `Mở hết · ${n} điểm`;
   }
@@ -513,7 +516,7 @@
     const cached = lsGet(chKey(c.k));
     if (cached) { UI.openSheet(shell(UI.md(cached)), from); popFrom(from); chOpen = true; return; }
     const P = window.TCPTS;
-    if (P && P.on && !P.logged()) { P.askLogin('Đăng nhập để đọc miễn phí 1 chương tự chọn. Các chương khác 3 điểm mỗi chương.'); return; }
+    if (P && P.on && !P.logged()) { P.askLogin('Đăng nhập để đọc miễn phí 1 chương tự chọn. Các chương khác 5 điểm mỗi chương.'); return; }
     UI.openSheet(shell(`<div class="fl-think">${DD('H')}<p class="fl-wait">Đang viết chương này<span class="fl-dots"><i></i><i></i><i></i></span></p></div>`), from); popFrom(from); chOpen = true;
     const out = $('#sheet .fl-ch-out');
     try {
@@ -687,4 +690,7 @@
   // mở lại lá số đã lưu: chạy sau cùng, khi mọi khối ở trên đã dựng xong
   let saved = null; try { saved = localStorage.getItem('tuchieu:last'); } catch (e) {}
   if (saved && UI.R()) { arrange(true); showResult(); restoreReading(); } else buildLuan();
+  // mở từ thông báo: vào thẳng Hôm nay
+  if (location.hash === '#homnay' && UI.R()) { open('homnay'); history.replaceState(null, '', location.pathname + location.search); }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.kind === 'open' && e.data.hash === '#homnay' && UI.R()) open('homnay'); });
 })();

@@ -91,3 +91,15 @@ select count(*) het_diem from public.credits where balance < 3;
 select count(*) muon_mua_them from public.buy_interest;
 ```
 Mã chủ trang (`OWNER_CODE`) không tốn điểm.
+
+## Bật thông báo mỗi ngày (30/11/2026)
+
+1. Supabase → SQL Editor → dán lại toàn bộ `supabase/schema.sql` → Run (chạy lại nhiều lần không sao, có thêm bảng `push_subs`).
+2. Supabase → Project Settings → API Keys → chép khóa **secret** (sb_secret_…). Vercel → Settings → Environment Variables → thêm `SUPABASE_SECRET_KEY` = khóa đó, tích Production. Khóa này chỉ nằm trong Vercel, không dán vào chat hay code.
+3. Redeploy một lần, rồi mở `https://tu-chieu.vercel.app/api/push-keys?code=OWNER_CODE_CỦA_BẠN`. Trang hiện 3 dòng: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `CRON_SECRET`. Thêm cả 3 vào Vercel (tích Production). Chỉ làm một lần; đổi khóa VAPID thì mọi người phải bật nhắc lại.
+4. Redeploy lần nữa.
+5. Thử: mở trang trên điện thoại → mục Hôm nay → bấm "Nhắc tôi mỗi ngày" → cho phép thông báo → sẽ có một thông báo thử ngay.
+   - Android (Chrome): dùng được ngay.
+   - iPhone: phải mở bằng Safari → Chia sẻ → Thêm vào màn hình chính, rồi mở Tứ Chiếu từ biểu tượng đó mới bật được.
+6. Giờ gửi nằm trong `vercel.json`: sáng 23:00 UTC (6h sáng VN), tối 14:00 UTC (21h VN). Gói Hobby của Vercel có thể gửi trễ tới gần 1 tiếng.
+7. Xem cron chạy: Vercel → Settings → Cron Jobs. Bấm "Run" để gửi thử cho tất cả.

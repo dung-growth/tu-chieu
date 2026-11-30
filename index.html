@@ -2180,7 +2180,7 @@ async function qmMenhAI(){
     const long = qmMenhAI.long; qmMenhAI.long = false;
     const text = await callAI({ mode: 'qm-menh', long, brief: head + QM.brief(c, 'menh'), focus: $('#focus').value, ctx: readInput().ctx }, t => { out.innerHTML = md(t); });
     out.insertAdjacentHTML('beforeend', byNote());
-    if (!long) qmMore(out, () => { qmMenhAI.long = true; qmMenhAI(); });
+    // bản thường giờ đã viết dài và được lưu lại, không còn nút bản dài
   } catch(e) { if (e.name !== 'AbortError') out.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
   finally { busy(false); btn.disabled = false; }
 }
@@ -2197,14 +2197,15 @@ async function qmAsk(){
     ${saved ? '<p class="small muted">Câu này đã hỏi hôm nay, dùng lại bàn cũ theo lệ "một việc không hỏi hai lần".</p>' : ''}
     <div class="qm-body"><div>${qmGrid(c, roles)}</div><div><div class="label" style="margin-bottom:6px">Máy chấm nhanh</div>${qmQuick(c, roles)}<div class="ai-out" id="qmHoiAi"></div></div></div></div>`;
   const a = $('#qmHoiAi');
-  if (saved && saved.answer) { a.innerHTML = md(saved.answer); qmMore(a, () => qmLong(c, q, topic, a)); qmChat(c, q, topic, saved.answer, saved.thread || []); return; }
+  if (saved && saved.answer) { a.innerHTML = md(splitSug(saved.answer).body); qmMore(a, () => qmLong(c, q, topic, a)); qmChat(c, q, topic, splitSug(saved.answer).body, saved.thread || []); return; }
   a.innerHTML = thinking('Đang luận bàn', 'g', true); ctl = new AbortController(); busy(true); $('#qmGo').disabled = true;
   try {
-    const text = await callAI({ mode: 'qm-hoi', brief: QM.brief(c, 'hoi', topic), question: q, topic: QM.TOPICS[topic].name, focus: $('#focus').value, ctx: readInput().ctx }, x => { a.innerHTML = md(x); });
+    const raw = await callAI({ mode: 'qm-hoi', brief: QM.brief(c, 'hoi', topic), question: q, topic: QM.TOPICS[topic].name, focus: $('#focus').value, ctx: readInput().ctx }, x => { a.innerHTML = md(splitSug(x).body); });
+    const { body: text, sugs } = splitSug(raw); a.innerHTML = md(text);
     try { localStorage.setItem(QM_KEY(q, topic), JSON.stringify({ t, answer: text })); } catch(e) {}
     a.insertAdjacentHTML('beforeend', byNote());
     window.TCHIST && TCHIST.add({ kind: 'qm', q, a: text, meta: { topic: QM.TOPICS[topic].name, at: c.at }, el: a });
-    qmMore(a, () => qmLong(c, q, topic, a));
+    qmMore(a, () => qmLong(c, q, topic, a)); sugButtons(a, sugs);
     qmChat(c, q, topic, text, []);
   } catch(e) { if (e.name !== 'AbortError') a.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
   finally { busy(false); $('#qmGo').disabled = false; }
@@ -2215,15 +2216,16 @@ function qmChat(c, q, topic, firstAns, thread){
   box.innerHTML = `<div class="qm-thread"></div><div class="chat-row"><input class="qm-fu" maxlength="300" placeholder="Trả lời hoặc hỏi thêm"><button type="button" class="btn-ghost qm-fu-go">Gửi</button></div>`;
   $('#qmHoiOut .qm-res').append(box);
   const list = box.querySelector('.qm-thread'), inp = box.querySelector('.qm-fu'), go = box.querySelector('.qm-fu-go');
-  const show = (fq, fa) => { const d = document.createElement('div'); d.className = 'qa'; d.innerHTML = `<div class="q">${esc(fq)}</div><div class="a">${fa ? md(fa) : thinking('Đang luận tiếp', 'g', true)}</div>`; list.append(d); return d.querySelector('.a'); };
+  const show = (fq, fa) => { const d = document.createElement('div'); d.className = 'qa'; d.innerHTML = `<div class="q">${esc(fq)}</div><div class="a">${fa ? md(splitSug(fa).body) : thinking('Đang luận tiếp', 'g', true)}</div>`; list.append(d); return d.querySelector('.a'); };
   thread.forEach(x => show(x.q, x.a));
   const send = async () => {
     const fu = inp.value.trim(); if (!fu) return; inp.value = '';
     const a = show(fu); ctl = new AbortController(); busy(true); go.disabled = true;
     try {
       const history = [{ q, a: firstAns }, ...thread];
-      const text = await callAI({ mode: 'qm-hoi', brief: QM.brief(c, 'hoi', topic), question: q, topic: QM.TOPICS[topic].name, followup: fu, history, focus: $('#focus').value, ctx: readInput().ctx }, x => { a.innerHTML = md(x); });
-      thread.push({ q: fu, a: text }); a.insertAdjacentHTML('beforeend', byNote());
+      const raw = await callAI({ mode: 'qm-hoi', brief: QM.brief(c, 'hoi', topic), question: q, topic: QM.TOPICS[topic].name, followup: fu, history, focus: $('#focus').value, ctx: readInput().ctx }, x => { a.innerHTML = md(splitSug(x).body); });
+      const { body: text, sugs } = splitSug(raw); a.innerHTML = md(text);
+      thread.push({ q: fu, a: text }); a.insertAdjacentHTML('beforeend', byNote()); sugButtons(a, sugs);
       try { const k = QM_KEY(q, topic), sv = JSON.parse(localStorage.getItem(k) || '{}'); sv.thread = thread; localStorage.setItem(k, JSON.stringify(sv)); } catch(e) {}
     } catch(e) { if (e.name !== 'AbortError') a.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
     finally { busy(false); go.disabled = false; }
@@ -2235,7 +2237,8 @@ function qmMore(box, fn){ const b = document.createElement('button'); b.type = '
 async function qmLong(c, q, topic, a){
   const more = document.createElement('div'); more.className = 'qm-long'; more.innerHTML = thinking('Đang viết bản giải thích kỹ', 'h', true); a.append(more);
   ctl = new AbortController(); busy(true);
-  try { await callAI({ mode: 'qm-hoi', long: true, brief: QM.brief(c, 'hoi', topic), question: q, topic: QM.TOPICS[topic].name, focus: $('#focus').value, ctx: readInput().ctx }, x => { more.innerHTML = md(x); }); more.insertAdjacentHTML('beforeend', byNote()); }
+  try { const raw = await callAI({ mode: 'qm-hoi', long: true, brief: QM.brief(c, 'hoi', topic), question: q, topic: QM.TOPICS[topic].name, focus: $('#focus').value, ctx: readInput().ctx }, x => { more.innerHTML = md(splitSug(x).body); });
+    const { body, sugs } = splitSug(raw); more.innerHTML = md(body); more.insertAdjacentHTML('beforeend', byNote()); sugButtons(more, sugs); }
   catch(e) { if (e.name !== 'AbortError') more.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
   finally { busy(false); }
 }
@@ -2387,7 +2390,8 @@ async function hopAI(){
   const out = $('#hopAi'); out.innerHTML = thinking('Đang đọc hai lá số', 'h');
   ctl = new AbortController(); busy(true); $('#hopAiGo').disabled = true;
   try {
-    const text = await callAI({ brief: brief() + '\n\n' + hopBrief(), focus: 'tình cảm và các mối quan hệ', ctx: readInput().ctx,
+    const B = R2.input, hopKey = [B.date, B.timeMode === 'unknown' ? 'x' : B.time, B.gender, hopData.relType].join('|');
+    const text = await callAI({ brief: brief() + '\n\n' + hopBrief(), focus: 'tình cảm và các mối quan hệ', ctx: readInput().ctx, hopKey, relType: hopData.relType,
       question: `Bình độ hợp giữa tôi và người thứ hai (quan hệ: ${hopData.relType}) dựa trên mục [SO SÁNH ĐỘ HỢP]: tổng quan, điểm hợp, điểm vênh, lời khuyên cụ thể cho hai người. Không phán chia tay hay cưới.` }, t => { out.innerHTML = md(t); });
     out.insertAdjacentHTML('beforeend', byNote());
   } catch(e) { if (e.name !== 'AbortError') out.insertAdjacentHTML('beforeend', `<p class="err">${esc(e.message)}</p>`); }
@@ -2484,6 +2488,22 @@ function resetAI(){ clearToc(); history = []; firstText = ''; lastText=''; $('#q
 function busy(on){ $('#aiGo').disabled = on; $('#askGo').disabled = on; $('#castGo').disabled = on; $('#aiStop').hidden = !on; }
 $('#aiStop').onclick = () => ctl && ctl.abort();
 
+// Gợi ý câu hỏi tiếp: AI viết ở cuối sau dòng "GỢI Ý TIẾP:", ở đây cắt ra thành nút bấm
+function splitSug(t){
+  t = t || ''; const m = t.match(/(^|\n)[ \t*#]*G[ỢỌ]I Ý TIẾP[ \t*]*:?[ \t*]*(\n|$)/i);
+  if (!m) return { body: t, sugs: [] };
+  const body = t.slice(0, m.index).replace(/\s+$/, ''), rest = t.slice(m.index + m[0].length);
+  const sugs = rest.split('\n').map(x => x.replace(/^[\s\-*•\d.)]+/, '').replace(/\*\*/g, '').trim()).filter(x => x.length > 3 && x.length < 140).slice(0, 3);
+  return { body, sugs };
+}
+function askRoute(q){ closeTip(); show('t-ai'); $('#chat').hidden = false; $('#ask').value = q; route(); }
+function sugButtons(el, sugs){
+  if (!sugs || !sugs.length || !el) return;
+  const w = document.createElement('div'); w.className = 'qa-sug';
+  w.innerHTML = '<span class="small muted">Hỏi tiếp</span>' + sugs.map(x => `<button type="button" class="btn-ghost btn-sm sug-q" data-q="${esc(x)}">${esc(x)}</button>`).join('');
+  w.querySelectorAll('.sug-q').forEach(b => b.onclick = () => { w.remove(); askRoute(b.dataset.q); });
+  el.append(w);
+}
 // Người que chờ AI: 'g' đang nghĩ (câu hỏi), 'h' đang viết (bài dài)
 function thinking(text, kind = 'g', small = false){ const d = (window.DOODLE && DOODLE[kind.toUpperCase()]) || ''; return `<div class="fl-think${small ? ' sm' : ''}">${d}<p class="fl-wait">${text}<span class="fl-dots"><i></i><i></i><i></i></span></p></div>`; }
 // Gọi /api/luangiai, đọc chữ trả về dần dần
@@ -2540,11 +2560,13 @@ async function ask(){
   const box = document.createElement('div'); box.className = 'qa'; box.innerHTML = `<div class="q">${esc(q)}</div><div class="a">${thinking('Đang suy nghĩ', 'g', true)}</div>`; $('#qaList').append(box);
   const a = box.querySelector('.a'); let got = false;
   try {
-    const text = await callAI({ brief: brief() + hdBrief(q) + qmBriefFor(q), focus: $('#focus').value, ctx: readInput().ctx, first: firstText, history: history.slice(-3), question: q, style: ask.long ? '' : 'thay' }, t => { got = !!t; a.innerHTML = md(t); });
+    const raw = await callAI({ brief: brief() + hdBrief(q) + qmBriefFor(q), focus: $('#focus').value, ctx: readInput().ctx, first: firstText, history: history.slice(-3), question: q, style: ask.long ? '' : 'thay' }, t => { got = !!t; a.innerHTML = md(splitSug(t).body); });
+    const { body: text, sugs } = splitSug(raw); a.innerHTML = md(text);
     history.push({ q, a: text }); a.insertAdjacentHTML('beforeend', byNote());
     window.TCHIST && TCHIST.add({ kind: 'hoi', q, a: text, el: a });
     if (!ask.long) { const more = document.createElement('button'); more.type = 'button'; more.className = 'btn-ghost btn-sm qa-more'; more.textContent = 'Giải thích kỹ hơn';
       more.onclick = () => { more.remove(); ask.long = true; $('#ask').value = q; ask().finally(() => { ask.long = false; }); }; a.append(more); }
+    sugButtons(a, sugs);
   } catch(e) { failAsk(box, q, e, got, ask); }
   finally { busy(false); }
 }
@@ -2578,7 +2600,7 @@ async function castAsk(qArg, listEl){
   const box = document.createElement('div'); box.className = 'qa';
   list.append(box); if (!listEl) $('#ask').value = ''; $('#askStatus').textContent = '';
   if (saved && saved.answer) {
-    box.innerHTML = `<div class="q">Gieo quẻ · ${esc(q)}</div>${queCard(saved.que)}<p class="small muted">Câu này đã gieo hôm nay, theo lệ "một việc không hỏi hai lần" nên dùng lại quẻ cũ.</p><div class="a">${md(saved.answer)}</div>`;
+    box.innerHTML = `<div class="q">Gieo quẻ · ${esc(q)}</div>${queCard(saved.que)}<p class="small muted">Câu này đã gieo hôm nay, theo lệ "một việc không hỏi hai lần" nên dùng lại quẻ cũ.</p><div class="a">${md(splitSug(saved.answer).body)}</div>`;
     return;
   }
   const que = saved ? saved.que : ICHING.cast(new Date());
@@ -2587,12 +2609,23 @@ async function castAsk(qArg, listEl){
   const a = box.querySelector('.a'); let got = false;
   ctl = new AbortController(); busy(true);
   try {
-    const text = await callAI({ brief: brief(), focus: $('#focus').value, ctx: readInput().ctx, first: firstText, history: history.slice(-3), question: q, que: ICHING.brief(que, R.bazi.dayMasterHanh) }, t => { got = !!t; a.innerHTML = md(t); });
+    const raw = await callAI({ brief: brief(), focus: $('#focus').value, ctx: readInput().ctx, first: firstText, history: history.slice(-3), question: q, que: ICHING.brief(que, R.bazi.dayMasterHanh) }, t => { got = !!t; a.innerHTML = md(splitSug(t).body); });
+    const { body: text, sugs } = splitSug(raw); a.innerHTML = md(text);
     history.push({ q: '[Gieo quẻ ' + que.main.fullName + '] ' + q, a: text });
     try { localStorage.setItem(QUE_KEY(q), JSON.stringify({ que, answer: text })); } catch(e) {}
     a.insertAdjacentHTML('beforeend', byNote());
     window.TCHIST && TCHIST.add({ kind: 'kd', q, a: text, meta: { que: que.main.fullName, bien: que.changed.fullName }, el: a });
+    qmMore(a, () => queLong(q, que, a)); sugButtons(a, sugs);
   } catch(e) { failAsk(box, q, e, got, () => castAsk(q, listEl)); }
+  finally { busy(false); }
+}
+// Quẻ: bản giải thích kỹ, dùng đúng quẻ đã gieo
+async function queLong(q, que, a){
+  const more = document.createElement('div'); more.className = 'qm-long'; more.innerHTML = thinking('Đang viết bản giải thích kỹ', 'h', true); a.append(more);
+  ctl = new AbortController(); busy(true);
+  try { const raw = await callAI({ brief: brief(), focus: $('#focus').value, ctx: readInput().ctx, question: q, long: true, que: ICHING.brief(que, R.bazi.dayMasterHanh) }, x => { more.innerHTML = md(splitSug(x).body); });
+    const { body, sugs } = splitSug(raw); more.innerHTML = md(body); more.insertAdjacentHTML('beforeend', byNote()); sugButtons(more, sugs); }
+  catch(e) { if (e.name !== 'AbortError') more.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
   finally { busy(false); }
 }
 $('#castGo').onclick = () => castAsk();
@@ -2653,6 +2686,7 @@ window.TCUI = { R: () => R, aiStream, first: () => firstText, show, go, labOpen,
 <script src="flow.js"></script>
 <script src="auth.js"></script>
 <script src="points.js"></script>
+<script src="push.js"></script>
 <script src="install.js"></script>
 
 <!-- Vercel Web Analytics: đếm lượt xem ẩn danh, không cookie. Bật trong Vercel → Analytics -->
