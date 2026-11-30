@@ -535,3 +535,8 @@ html,body.flow{overflow-x:clip}
 @media (max-width:899px){ body.flow.has-result .in-bar{bottom:calc(74px + env(safe-area-inset-bottom))} }
 /* đang ở trong bầu trời (điện thoại): ẩn thanh chọn màn cho khỏi che ngày giờ và nút chia sẻ */
 @media (max-width:899px){ body.in-scene .fl-nav{transform:translateY(-120%);opacity:0;pointer-events:none} }
+/* Tùy chọn (trọng tâm, mã truy cập, viết lại) luôn nằm dưới luận giải */
+.fl-luan > .fl-opt{margin:14px 2px 0}
+.fl-luan > .fl-opt summary{font-size:13.5px}
+.fl-luan > .fl-opt .fl-opt-body{gap:10px}
+.fl-reread{margin-left:auto}

@@ -103,7 +103,9 @@
   function arrange(back) { if (back) tiles.before(hero); else todayBox.before(hero); }
   const opt = el('details', 'fl-opt'); opt.innerHTML = '<summary>Tùy chọn</summary><div class="fl-opt-body"></div>';
   [head.querySelector('label[for=focus]'), $('#focus'), $('#code'), $('#copyPrompt')].forEach(x => x && opt.lastChild.append(x));
-  head.querySelector('.ai-controls').append(opt);
+  synth.querySelector('.fl-luan-src').before(opt);
+  { const re = document.createElement('button'); re.type = 'button'; re.className = 'btn-ghost btn-sm fl-reread'; re.textContent = 'Viết lại luận giải';
+    re.onclick = () => { opt.open = false; startRead(); synth.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; opt.lastChild.append(re); }
   // ô hỏi: tiêu đề và gợi ý
   // ô hỏi: chỉ một chỗ, ngay dưới bài luận ở Tổng quan
   const chat = $('#chat'); chatSlot.append(chat);
@@ -431,10 +433,14 @@
       const err = $('#aiStatus .err'); synth.classList.toggle('has-err', !!err);
       say.innerHTML = err ? `<span class="fl-lab">Bốn lá số cùng nói</span><div class="fl-oops">${DD('E')}<div><p class="fl-say-big">Chưa đọc xong.</p><p class="small muted">Kiểm tra mạng rồi bấm Đọc lại. ${esc(err.textContent)}</p></div></div><button type="button" class="btn-primary" id="flRead">Đọc lại</button>`
         : `<span class="fl-lab">Bốn lá số cùng nói</span><p class="fl-say-big">Bát tự, Tử vi, Chiêm tinh và Thần số đọc chéo nhau, ra một kết luận về bạn.</p><button type="button" class="btn-primary" id="flRead">Đọc luận giải</button>`;
-      say.querySelector('#flRead').onclick = () => { $('#aiGo').click(); synth.classList.add('streaming'); synth.classList.remove('has-err');
-        say.innerHTML = `<span class="fl-lab">Bốn lá số cùng nói</span><p class="fl-wait">Đang đọc chéo bốn lá số<span class="fl-dots"><i></i><i></i><i></i></span></p>${DD('B') || '<div class="fl-skel"><i></i><i></i><i style="width:62%"></i></div>'}`;
-        const w = say.querySelector('.fl-wait'), d = say.querySelector('.dd-b'); if (w && d) d.after(w); };
+      say.querySelector('#flRead').onclick = startRead;
       return; }
+    buildDone(secs);
+  }
+  function startRead() { $('#aiGo').click(); synth.classList.add('streaming'); synth.classList.remove('has-err', 'has-luan', 'show-full'); chHead.hidden = lFoot.hidden = true; chList.innerHTML = '';
+        say.innerHTML = `<span class="fl-lab">Bốn lá số cùng nói</span><p class="fl-wait">Đang đọc chéo bốn lá số<span class="fl-dots"><i></i><i></i><i></i></span></p>${DD('B') || '<div class="fl-skel"><i></i><i></i><i style="width:62%"></i></div>'}`;
+        const w = say.querySelector('.fl-wait'), d = say.querySelector('.dd-b'); if (w && d) d.after(w); }
+  function buildDone(secs) {
     synth.classList.add('has-luan'); synth.classList.remove('streaming', 'has-err');
     const get = sec => ({ title: sec.querySelector('.rd-toggle').textContent.trim(), body: sec.querySelector('.rd-body') });
     const all = secs.map(get), quick = all.find(x => /đọc nhanh/i.test(x.title)), main = all.find(x => /cùng nói|chân dung/i.test(x.title));
