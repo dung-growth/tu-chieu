@@ -540,3 +540,5 @@ html,body.flow{overflow-x:clip}
 .fl-luan > .fl-opt summary{font-size:13.5px}
 .fl-luan > .fl-opt .fl-opt-body{gap:10px}
 .fl-reread{margin-left:auto}
+.auth-code{display:flex;gap:8px;margin-top:8px} .auth-code[hidden]{display:none}
+.auth-code input{flex:1;min-width:0;font:inherit;font-size:18px;letter-spacing:.2em;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)}

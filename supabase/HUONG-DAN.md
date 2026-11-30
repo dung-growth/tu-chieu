@@ -46,13 +46,15 @@ Supabase → **Authentication → URL Configuration**:
 
 - Supabase có sẵn dịch vụ gửi mail nhưng giới hạn rất thấp, chỉ đủ để thử. Khi mở cho người dùng thật, vào **Authentication → Emails → SMTP Settings** để nối một dịch vụ gửi mail (ví dụ Resend, Brevo).
 - Đổi mẫu email sang tiếng Việt: **Authentication → Emails → Templates → Magic Link**:
-  - Subject: `Link đăng nhập Tứ Chiếu`
-  - Body:
+  - Subject: `Mã đăng nhập Tứ Chiếu: {{ .Token }}`
+  - Body (có cả mã số và link: trên app đã cài ở iPhone, link mở ra Safari nên người dùng cần nhập mã):
     ```html
     <p>Chào bạn,</p>
-    <p>Bấm vào link dưới đây để đăng nhập Tứ Chiếu. Link chỉ dùng được một lần.</p>
+    <p>Mã đăng nhập Tứ Chiếu của bạn:</p>
+    <p style="font-size:28px;font-weight:700;letter-spacing:6px">{{ .Token }}</p>
+    <p>Nhập mã này vào ô "Mã trong email" trên Tứ Chiếu. Hoặc bấm link nếu bạn đang mở Tứ Chiếu trên chính máy này:</p>
     <p><a href="{{ .ConfirmationURL }}">Đăng nhập Tứ Chiếu</a></p>
-    <p>Nếu bạn không yêu cầu, cứ bỏ qua email này.</p>
+    <p>Mã và link chỉ dùng được một lần. Nếu bạn không yêu cầu, cứ bỏ qua email này.</p>
     ```
 
 ## Thử

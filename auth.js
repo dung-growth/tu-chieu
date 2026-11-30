@@ -46,13 +46,18 @@
   }
 
   const G = '<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+  // mở dạng app đã cài lên màn hình (iPhone tách riêng bộ nhớ với Safari, link trong email sẽ mở ra Safari chứ không vào app)
+  const STANDALONE = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   function loginSheet() {
+    const mailFirst = STANDALONE;
+    const google = `<button type="button" class="btn-ghost auth-google">${G}<span>Tiếp tục với Google</span></button>`;
+    const mail = `<form class="auth-mail"><input type="email" required autocomplete="email" placeholder="email của bạn" aria-label="Email"><button type="submit" class="btn-primary">Gửi mã</button></form>
+      <form class="auth-code" hidden><input inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="10" placeholder="Mã trong email" aria-label="Mã đăng nhập"><button type="submit" class="btn-primary">Vào</button></form>`;
     UI.openSheet(`<h3 id="sheetTitle" style="margin:0 0 6px">Đăng nhập Tứ Chiếu</h3>
       <p class="muted" style="margin:0 0 16px">Lá số được lưu vào tài khoản. Đổi máy hay xóa trình duyệt vẫn mở lại được.</p>
       <label class="auth-ok"><input type="checkbox" id="authOk"><span>Đồng ý lưu email và lá số vào tài khoản · <a href="/chinh-sach-bao-mat.html" target="_blank" rel="noopener">Chính sách</a></span></label>
-      <button type="button" class="btn-ghost auth-google">${G}<span>Tiếp tục với Google</span></button>
-      <div class="auth-or"><span>hoặc nhận link qua email</span></div>
-      <form class="auth-mail"><input type="email" required autocomplete="email" placeholder="email của bạn" aria-label="Email"><button type="submit" class="btn-primary">Gửi link</button></form>
+      ${mailFirst ? `<p class="small muted" style="margin:0 0 8px">Nhận mã qua email rồi nhập ở đây. Cách này chạy chắc nhất trên app đã cài.</p>${mail}<div class="auth-or"><span>hoặc</span></div>${google}<p class="small muted" style="margin:6px 0 0">Trên iPhone, Google có thể mở sang Safari. Nếu bị kẹt, dùng mã qua email.</p>`
+        : `${google}<div class="auth-or"><span>hoặc nhận mã qua email</span></div>${mail}`}
       <p class="auth-st small" aria-live="polite"></p>
       <p class="small muted" style="margin-top:14px"><a href="/dieu-khoan.html" target="_blank" rel="noopener">Điều khoản sử dụng</a></p>`);
     const st = $('#sheet .auth-st'), ok = $('#authOk');
@@ -63,13 +68,24 @@
       const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
       if (error) st.innerHTML = `<span class="err">Không mở được Google: ${esc(error.message)}</span>`;
     };
+    let sentTo = '';
     $('#sheet .auth-mail').onsubmit = async e => {
       e.preventDefault(); if (!need()) return; const f = e.target, em = f.querySelector('input').value.trim(), b = f.querySelector('button');
       b.disabled = true; st.textContent = 'Đang gửi…';
       const { error } = await sb.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.origin + location.pathname } });
       b.disabled = false;
-      st.innerHTML = error ? `<span class="err">${/rate|seconds/i.test(error.message) ? 'Bạn vừa gửi rồi, đợi khoảng một phút rồi thử lại.' : 'Không gửi được: ' + esc(error.message)}</span>`
-        : `Đã gửi link tới <b>${esc(em)}</b>. Mở email <b>trên máy này</b> và bấm link để vào. Không thấy thì xem thư mục Spam.`;
+      if (error) { st.innerHTML = `<span class="err">${/rate|seconds/i.test(error.message) ? 'Bạn vừa gửi rồi, đợi khoảng một phút rồi thử lại.' : 'Không gửi được: ' + esc(error.message)}</span>`; return; }
+      sentTo = em; const cf = $('#sheet .auth-code'); cf.hidden = false; cf.querySelector('input').focus();
+      st.innerHTML = `Đã gửi tới <b>${esc(em)}</b>. Nhập mã số trong email vào ô trên${STANDALONE ? '' : ', hoặc bấm link trong email nếu đang mở trên máy này'}. Không thấy thì xem thư mục Spam.`;
+    };
+    $('#sheet .auth-code').onsubmit = async e => {
+      e.preventDefault(); const inp = e.target.querySelector('input'), token = inp.value.replace(/\D/g, ''), b = e.target.querySelector('button');
+      if (token.length < 6) { st.innerHTML = '<span class="err">Mã gồm 6 số trở lên, xem lại trong email.</span>'; return; }
+      b.disabled = true; st.textContent = 'Đang kiểm tra mã…';
+      const { error } = await sb.auth.verifyOtp({ email: sentTo, token, type: 'email' });
+      b.disabled = false;
+      if (error) st.innerHTML = `<span class="err">${/expired|invalid/i.test(error.message) ? 'Mã sai hoặc đã hết hạn. Gửi mã mới rồi thử lại.' : 'Chưa vào được: ' + esc(error.message)}</span>`;
+      else UI.toast('Đã đăng nhập.');
     };
   }
 
