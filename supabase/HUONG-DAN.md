@@ -62,3 +62,11 @@ Supabase → **Authentication → URL Configuration**:
 Mở web, bấm **Đăng nhập**, chọn Google. Vào được thì lập một lá số, bấm vào ảnh đại diện góc trên: lá số phải nằm trong "Lá số đã lưu". Mở web trên điện thoại, đăng nhập cùng tài khoản: lá số gần nhất tự mở ra.
 
 Chưa làm các bước trên thì web vẫn chạy bình thường, nút Đăng nhập chỉ báo "Đăng nhập sắp mở".
+
+## 6. Nút Google ngay trên trang (để Google hiện tên "Tứ Chiếu" thay vì địa chỉ supabase.co)
+
+1. Google Cloud → project Tu Chieu → **Google Auth Platform → Clients → Tu Chieu Web**. Chép **Client ID** (đuôi `.apps.googleusercontent.com`). Kiểm mục **Authorized JavaScript origins** có `https://tu-chieu.vercel.app`.
+2. Vercel → **Settings → Environment Variables**: thêm `GOOGLE_CLIENT_ID` = Client ID ở trên. Mã này công khai, KHÔNG phải Client secret. Lưu xong **Redeploy**.
+3. Supabase → **Authentication → Sign In / Providers → Google**: dán cùng Client ID vào ô **Client IDs** (Authorized Client IDs). Giữ nguyên Client ID và Client secret đang có. Bấm Save.
+4. Thử: mở web bằng Chrome hoặc Safari, bấm Đăng nhập. Nút Google giờ là nút của Google, bấm vào hiện cửa sổ nhỏ chọn tài khoản, không chuyển sang trang supabase.co.
+5. Chạy ổn vài ngày rồi mới: Google Auth Platform → **Branding** → xóa `wrtldqgjblwioejgcoir.supabase.co` khỏi Authorized domains → bấm xin duyệt thương hiệu lại. (Xóa rồi thì cách đăng nhập Google cũ qua supabase.co không chạy nữa; web chỉ dùng cách cũ khi nút mới không tải được.)

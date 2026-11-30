@@ -87,7 +87,7 @@ a{color:inherit}
 ::selection{background:var(--seal-soft)}
 
 /* ---------- thanh trên cùng ---------- */
-.topbar{position:sticky;top:0;z-index:20;background:var(--topbar);backdrop-filter:saturate(1.6) blur(12px);-webkit-backdrop-filter:saturate(1.6) blur(12px);border-bottom:1px solid transparent;transition:border-color .2s var(--ease),background-color .25s var(--ease)}
+.topbar{position:sticky;top:0;z-index:20;padding-top:env(safe-area-inset-top, 0px);background:var(--topbar);backdrop-filter:saturate(1.6) blur(12px);-webkit-backdrop-filter:saturate(1.6) blur(12px);border-bottom:1px solid transparent;transition:border-color .2s var(--ease),background-color .25s var(--ease)}
 .topbar.scrolled{border-bottom-color:var(--line)}
 .topbar .container{display:flex;align-items:center;gap:24px;height:60px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:700;font-size:16px;letter-spacing:-.02em;flex:none}

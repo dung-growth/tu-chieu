@@ -1,3 +1,5 @@
+/* chiều cao thanh trên cùng, cộng phần tai thỏ / thanh trạng thái khi mở dạng app trên iPhone */
+:root{--tb:calc(60px + env(safe-area-inset-top, 0px))}
 /* Tứ Chiếu — bố cục trang kết quả (đi cùng flow.js). Chỉ có hiệu lực khi body có class "flow". */
 body.flow .topbar .nav, body.flow .topbar .signup{display:none}
 body.flow .hero .facts, body.flow .hero-cta{display:none}
@@ -62,7 +64,7 @@ body.flow #chat{margin:0;padding:0;border:0}
 .fl-help{margin-top:6px!important}
 
 @media (max-width:640px){
-  .fl-nav{width:100%;top:56px} .fl-nav button{flex:1;justify-content:center;padding:9px 8px;font-size:14px}
+  .fl-nav{width:100%;top:calc(var(--tb) - 4px)} .fl-nav button{flex:1;justify-content:center;padding:9px 8px;font-size:14px}
   body.flow.has-result{padding-bottom:150px}
   .fl-bottom{display:none!important;grid-template-columns:repeat(3,1fr);position:fixed;left:0;right:0;bottom:0;z-index:40;background:color-mix(in srgb,var(--paper) 96%,transparent);backdrop-filter:saturate(1.6) blur(12px);-webkit-backdrop-filter:saturate(1.6) blur(12px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
   .fl-bottom button{flex-direction:column;gap:3px;font-size:12px;padding:6px 2px;justify-content:center;text-align:center}
@@ -287,7 +289,7 @@ body.asking{overflow:hidden}
 /* Nút chọn giao diện */
 .skin-btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:7px;font-size:13.5px;color:var(--ink-2);padding:7px 11px;border-radius:999px;border:1px solid var(--line)}
 .skin-btn b{color:var(--ink)} .skin-btn:hover{border-color:var(--ink-3)} .skin-btn:focus-visible{outline:2px solid var(--seal);outline-offset:2px}
-.skin-pop{position:absolute;right:12px;top:58px;z-index:70;width:260px;padding:12px;border-radius:14px;background:var(--sheet);border:1px solid var(--line);box-shadow:0 14px 40px rgba(0,0,0,.25)}
+.skin-pop{position:absolute;right:12px;top:calc(var(--tb) - 2px);z-index:70;width:260px;padding:12px;border-radius:14px;background:var(--sheet);border:1px solid var(--line);box-shadow:0 14px 40px rgba(0,0,0,.25)}
 .skin-pop[hidden]{display:none}
 .skin-pop-h{display:flex;flex-direction:column;margin:2px 4px 10px} .skin-pop-h span{font-size:13px;color:var(--ink-2)}
 .skin-pop [data-skin]{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);margin-top:6px}
@@ -377,7 +379,7 @@ body.fl-down .fl-nav{transform:translateY(-120%);opacity:0;pointer-events:none}
 .fl-head{display:contents}
 .fl-nav .fl-nav-ind{top:5px}
 @media (min-width:900px){
-  .fl-head{display:flex;align-items:center;gap:16px;position:sticky;top:60px;z-index:15;margin:4px 0 20px;padding:8px 0;background:var(--paper);transition:transform .25s ease,opacity .2s}
+  .fl-head{display:flex;align-items:center;gap:16px;position:sticky;top:var(--tb);z-index:15;margin:4px 0 20px;padding:8px 0;background:var(--paper);transition:transform .25s ease,opacity .2s}
   body.fl-down .fl-head{transform:translateY(-130%);opacity:0;pointer-events:none}
   body.fl-down .fl-head .fl-nav{transform:none;opacity:1}
   .fl-head .fl-who,:root[data-skin] .fl-head .fl-who{flex:1;min-width:0;margin:0;padding:0 4px;border:0!important;box-shadow:none!important;background:none!important;justify-content:flex-start}
@@ -466,7 +468,7 @@ body.asking .in-bar,body.sheet-open .in-bar{display:none}
 body.flow{overflow-x:clip}
 .fl-hero:has(.fl-scene){margin-bottom:0}
 .fl-scene{position:relative;height:230vh;width:100vw;margin-left:calc(50% - 50vw);margin-top:-6px}
-.fl-stage{position:sticky;top:60px;height:calc(100vh - 60px);height:calc(100dvh - 60px);overflow:hidden;color:#fff;background:#05081c}
+.fl-stage{position:sticky;top:var(--tb);height:calc(100vh - var(--tb));height:calc(100dvh - var(--tb));overflow:hidden;color:#fff;background:#05081c}
 .sc-cv{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
 .sc-top{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;padding:14px 18px;font-size:12px;letter-spacing:.14em;color:rgba(255,255,255,.75);z-index:2;pointer-events:none}
 .sc-top .fl-sharebtn{pointer-events:auto}
@@ -490,7 +492,7 @@ body.flow{overflow-x:clip}
 .fl-scene.s0 .sc-hint{opacity:1}
 .sc-hint::after{content:"";display:block;width:8px;height:8px;margin:6px auto 0;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);animation:sc-bob 1.6s ease-in-out infinite}
 @keyframes sc-bob{50%{translate:0 4px}}
-@media (min-width:900px){ .fl-stage{top:60px} .sc-ttl{padding:0 max(22px,calc((100vw - 1080px)/2 + 22px)) 34px;max-width:none} .sc-ttl h2{font-size:40px} .sc-txt{left:max(20px,calc((100vw - 1080px)/2 + 20px))} .sc-sil img{max-height:58vh} }
+@media (min-width:900px){ .sc-ttl{padding:0 max(22px,calc((100vw - 1080px)/2 + 22px)) 34px;max-width:none} .sc-ttl h2{font-size:40px} .sc-txt{left:max(20px,calc((100vw - 1080px)/2 + 20px))} .sc-sil img{max-height:58vh} }
 :root[data-skin=vui] .fl-stage{border-top:2px solid var(--ink);border-bottom:2px solid var(--ink)}
 
 /* sửa: không cho trang trượt ngang trên điện thoại, chữ trên bầu trời gọn lại */
@@ -517,14 +519,14 @@ html,body.flow{overflow-x:clip}
 /* sửa: hình người không bị cắt đầu, thanh tên không đè lên bầu trời trên máy tính */
 .sc-sil img{max-height:none;object-fit:initial}
 @media (min-width:900px){
-  .fl-stage{top:calc(60px + var(--headH,0px));height:calc(100dvh - 60px - var(--headH,0px))}
+  .fl-stage{top:calc(var(--tb) + var(--headH,0px));height:calc(100dvh - var(--tb) - var(--headH,0px))}
   body.fl-down .fl-head{transform:none;opacity:1;pointer-events:auto}
 }
 .fl-scene.sc-day .sc-txt,.fl-scene.sc-day .sc-top{text-shadow:0 1px 6px rgba(20,40,90,.7)}
 .fl-scene.sc-day .sc-gone{color:rgba(255,255,255,.85)}
 /* hình người: không cao quá khung trời (khỏi mất đầu), hai bên mờ dần, dải đất kéo kín bề ngang */
 .sc-sil{display:flex;justify-content:center}
-.sc-sil img{width:min(100%,calc((100dvh - 60px - var(--headH,0px)) * 1.7));-webkit-mask-image:linear-gradient(to right,transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(to right,transparent,#000 7%,#000 93%,transparent)}
+.sc-sil img{width:min(100%,calc((100dvh - var(--tb) - var(--headH,0px)) * 1.7));-webkit-mask-image:linear-gradient(to right,transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(to right,transparent,#000 7%,#000 93%,transparent)}
 .sc-sil::before{content:"";position:absolute;left:0;right:0;bottom:0;height:13%;background:#05061a;z-index:-1}
 @media (max-width:899px){ .sc-sil img{width:100%;-webkit-mask-image:none;mask-image:none} }
 .sc-txt{top:60px}
@@ -542,3 +544,8 @@ html,body.flow{overflow-x:clip}
 .fl-reread{margin-left:auto}
 .auth-code{display:flex;gap:8px;margin-top:8px} .auth-code[hidden]{display:none}
 .auth-code input{flex:1;min-width:0;font:inherit;font-size:18px;letter-spacing:.2em;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)}
+/* nút Google thật: khóa bằng lớp trong suốt tới khi tích ô đồng ý */
+.auth-gis{position:relative;min-height:44px;display:flex;justify-content:center}
+.auth-gis > div{width:100%;display:flex;justify-content:center}
+.auth-gis-lock{position:absolute;inset:0;background:transparent;border:0;cursor:pointer;z-index:2}
+.auth-gis-lock[hidden]{display:none}

@@ -47,10 +47,29 @@
 
   const G = '<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
   // mở dạng app đã cài lên màn hình (iPhone tách riêng bộ nhớ với Safari, link trong email sẽ mở ra Safari chứ không vào app)
+  // Nút Google ngay trên trang (Google Identity Services): đăng nhập trên tu-chieu.vercel.app, không đi vòng qua địa chỉ supabase.co.
+  // Không có GOOGLE_CLIENT_ID thì dùng cách cũ (chuyển trang qua Supabase).
+  let GID = '', gisReady = null;
+  const IN_APP = /FBAN|FBAV|FB_IAB|Instagram|Zalo|Line\//i.test(navigator.userAgent);
+  function loadGis() { return gisReady || (gisReady = loadScript('https://accounts.google.com/gsi/client')); }
+  async function sha256(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+  async function mountGis(box, st, need) {
+    const raw = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join('');
+    await loadGis(); if (!window.google || !google.accounts || !google.accounts.id) throw new Error('gis');
+    google.accounts.id.initialize({ client_id: GID, nonce: await sha256(raw), ux_mode: 'popup', use_fedcm_for_prompt: true, itp_support: true,
+      callback: async r => {
+        if (!need()) return;
+        st.textContent = 'Đang đăng nhập…';
+        const { error } = await sb.auth.signInWithIdToken({ provider: 'google', token: r.credential, nonce: raw });
+        if (error) st.innerHTML = `<span class="err">Chưa đăng nhập được bằng Google: ${esc(error.message)}</span>`;
+      } });
+    box.innerHTML = '';
+    google.accounts.id.renderButton(box, { type: 'standard', theme: document.documentElement.dataset.theme === 'light' ? 'outline' : 'filled_black', size: 'large', text: 'continue_with', shape: 'pill', locale: 'vi', width: Math.min(400, box.clientWidth || 320) });
+  }
   const STANDALONE = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   function loginSheet() {
     const mailFirst = STANDALONE;
-    const google = `<button type="button" class="btn-ghost auth-google">${G}<span>Tiếp tục với Google</span></button>`;
+    const google = `<div class="auth-gis"><button type="button" class="btn-ghost auth-google">${G}<span>Tiếp tục với Google</span></button></div>${IN_APP ? '<p class="small muted" style="margin:6px 0 0">Đang mở trong Facebook hoặc Zalo: Google sẽ chặn. Bấm ⋯ rồi chọn mở bằng trình duyệt.</p>' : ''}`;
     const mail = `<form class="auth-mail"><input type="email" required autocomplete="email" placeholder="email của bạn" aria-label="Email"><button type="submit" class="btn-primary">Gửi mã</button></form>
       <form class="auth-code" hidden><input inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="10" placeholder="Mã trong email" aria-label="Mã đăng nhập"><button type="submit" class="btn-primary">Vào</button></form>`;
     UI.openSheet(`<h3 id="sheetTitle" style="margin:0 0 6px">Đăng nhập Tứ Chiếu</h3>
@@ -63,6 +82,11 @@
     const st = $('#sheet .auth-st'), ok = $('#authOk');
     const need = () => { if (ok.checked) { try { localStorage.setItem(CONSENT_KEY, JSON.stringify({ v: CONSENT_V, at: new Date().toISOString() })); } catch (e) {} return true; }
       st.innerHTML = '<span class="err">Bạn cần đánh dấu đồng ý ở trên để tạo tài khoản.</span>'; ok.focus(); return false; };
+    // có GOOGLE_CLIENT_ID: thay nút cũ bằng nút Google thật; lỗi thì giữ nút cũ
+    if (GID && !IN_APP) { const box = $('#sheet .auth-gis'); mountGis(box, st, need).then(() => {
+        const lock = document.createElement('button'); lock.type = 'button'; lock.className = 'auth-gis-lock'; lock.setAttribute('aria-label', 'Đánh dấu đồng ý trước');
+        lock.onclick = () => need(); box.append(lock); const sync = () => { lock.hidden = ok.checked; }; ok.addEventListener('change', sync); sync();
+      }).catch(() => {}); }
     $('#sheet .auth-google').onclick = async () => {
       if (!need()) return;
       const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
@@ -281,6 +305,7 @@
 
   async function init() {
     let cfg = null; try { cfg = await (await fetch('/api/config')).json(); } catch (e) {}
+    GID = (cfg && cfg.googleClientId) || '';
     paintHistLink();
     if (!cfg || !cfg.supabaseUrl) { btn.onclick = () => UI.toast('Đăng nhập sắp mở.'); return; }
     try { await loadScript('lib/supabase.min.js'); } catch (e) { btn.onclick = () => UI.toast('Không tải được phần đăng nhập, thử tải lại trang.'); return; }
