@@ -3,9 +3,10 @@
 // Khóa anon được phép lộ ra trình duyệt; quyền đọc ghi đã khóa bằng Row Level Security trong supabase/schema.sql.
 // TUYỆT ĐỐI không đặt khóa service_role hay Google client secret vào đây.
 export default function handler(req, res) {
-  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.setHeader('Cache-Control', 'public, max-age=60');
   const url = process.env.SUPABASE_URL || '', anon = process.env.SUPABASE_ANON_KEY || '';
   // GOOGLE_CLIENT_ID: mã OAuth client (loại Web) để hiện nút "Đăng nhập với Google" ngay trên trang. Mã này công khai, không phải bí mật.
-  const gid = process.env.GOOGLE_CLIENT_ID || '';
+  // Client ID của client "Tu Chieu Web" (công khai, Google cho phép để lộ). Biến môi trường có thì dùng biến, không thì dùng mã này.
+  const gid = (process.env.GOOGLE_CLIENT_ID || '').trim() || '294234340008-c12vnq24728qlfrj682avp3ouhonemj9.apps.googleusercontent.com';
   res.status(200).json(url && anon ? { supabaseUrl: url, supabaseAnon: anon, ...(gid ? { googleClientId: gid } : {}) } : {});
 }
