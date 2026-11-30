@@ -113,7 +113,7 @@
 
   /* ---------- ghi giá lên nút ---------- */
   // nút nào gọi AI và tốn bao nhiêu (nút vẽ lại thì tự gắn lại)
-  const TAGS = [['.fl-reread', 10], ['#hdAiGo', 10], ['#qmAiGo', 10], ['#hopAiGo', 15], ['#tipAsk', 1], ['#shAsk', 1], ['.mo-ask', 1], ['#yrAsk', 1], ['#qmGo', 1], ['#castGo', 1], ['#askGo', 1], ['.qa-more', 2], ['.qm-fu-go', 1]];
+  const TAGS = [['.fl-reread', 10], ['#hdAiGo', 10], ['#qmAiGo', 10], ['#hopAiGo', 15], ['#tipAsk', 1], ['#shAsk', 1], ['.mo-ask', 1], ['#yrAsk', 1], ['#qmGo', 1], ['#castGo', 1], ['#askGo', 1], ['.qa-more', 2], ['.qm-fu-go', 1], ['.fl-dock-chips .fl-chip', 1]];
   let tagging = false;
   function tagAll() {
     if (!PT.on || tagging) return; tagging = true;
