@@ -6,7 +6,7 @@
   if (!btn || !UI) return;
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   let sb = null, user = null;
-  const CONSENT_V = '2026-11-21', CONSENT_KEY = 'tuchieu:consent';
+  const CONSENT_V = '2026-11-30', CONSENT_KEY = 'tuchieu:consent';
   const consentLocal = () => { try { return JSON.parse(localStorage.getItem(CONSENT_KEY)); } catch (e) { return null; } };
   async function saveConsent() {
     const c = consentLocal(); if (!sb || !user || !c) return;
@@ -76,6 +76,7 @@
       <form class="auth-code" hidden><input inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="10" placeholder="Mã trong email" aria-label="Mã đăng nhập"><button type="submit" class="btn-primary">Vào</button></form>`;
     UI.openSheet(`<h3 id="sheetTitle" style="margin:0 0 6px">Đăng nhập Tứ Chiếu</h3>
       <p class="muted" style="margin:0 0 16px">Lá số được lưu vào tài khoản. Đổi máy hay xóa trình duyệt vẫn mở lại được.</p>
+      ${window.TCPTS && TCPTS.on ? TCPTS.giftLine() : ''}
       <label class="auth-ok"><input type="checkbox" id="authOk"><span>Đồng ý lưu email và lá số vào tài khoản · <a href="/chinh-sach-bao-mat.html" target="_blank" rel="noopener">Chính sách</a></span></label>
       ${IOS_APP ? `<p class="small muted" style="margin:0 0 8px">Nhập email, Tứ Chiếu gửi mã số để bạn nhập ở đây. Trước đây đăng nhập bằng Google thì cứ nhập đúng email Google đó, vẫn ra tài khoản cũ.</p>${mail}`
         : mailFirst ? `<p class="small muted" style="margin:0 0 8px">Nhận mã qua email rồi nhập ở đây. Cách này chạy chắc nhất trên app đã cài.</p>${mail}<div class="auth-or"><span>hoặc</span></div>${google}`
@@ -310,12 +311,14 @@
     let cfg = null; try { cfg = await (await fetch('/api/config')).json(); } catch (e) {}
     GID = (cfg && cfg.googleClientId) || '';
     paintHistLink();
-    if (!cfg || !cfg.supabaseUrl) { btn.onclick = () => UI.toast('Đăng nhập sắp mở.'); return; }
+    if (!cfg || !cfg.supabaseUrl) { btn.onclick = () => UI.toast('Đăng nhập sắp mở.'); expose(cfg); return; }
     try { await loadScript('lib/supabase.min.js'); } catch (e) { btn.onclick = () => UI.toast('Không tải được phần đăng nhập, thử tải lại trang.'); return; }
     sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnon, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' } });
     const { data } = await sb.auth.getSession(); user = data.session ? data.session.user : null; paint();
+    expose(cfg);
     sb.auth.onAuthStateChange((ev, ses) => {
       const was = user; user = ses ? ses.user : null; paint(); paintHistLink();
+      if (!!was !== !!user) document.dispatchEvent(new CustomEvent('tc:auth', { detail: { in: !!user } }));
       if (ev === 'SIGNED_IN' && !was) setTimeout(() => { afterLogin(); UI.toast('Đã đăng nhập. Lá số sẽ tự lưu vào tài khoản.'); $('#sheet:not([hidden]) [data-close]')?.click(); }, 0);
     });
     // link đăng nhập trả về ?code=… : dọn khỏi thanh địa chỉ cho gọn
@@ -326,6 +329,12 @@
     document.addEventListener('tc:saved', e => saveChart(e.detail));
     document.addEventListener('tc:ke', e => keUpDay(e.detail.id, e.detail.ymd, e.detail.list));
     paintHistLink();
+  }
+  // cho points.js và các phần khác dùng: ai đang đăng nhập, lấy mã phiên, mở khung đăng nhập
+  function expose(cfg) {
+    window.TCAUTH = { cfg: cfg || {}, sb: () => sb, user: () => user, login: () => sb ? loginSheet() : UI.toast('Đăng nhập sắp mở.'), ckey,
+      token: async () => { if (!sb || !user) return ''; try { const { data } = await sb.auth.getSession(); return (data.session && data.session.access_token) || ''; } catch (e) { return ''; } } };
+    document.dispatchEvent(new CustomEvent('tc:auth', { detail: { in: !!user, ready: true } }));
   }
   init();
 })();

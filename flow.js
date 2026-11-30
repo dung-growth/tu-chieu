@@ -87,7 +87,7 @@
   const chatSlot = el('div', 'fl-chatslot');
   const synth = el('section', 'fl-luan'); synth.setAttribute('aria-label', 'Luận giải của bạn');
   synth.innerHTML = `<div class="fl-say"></div>
-    <div class="fl-chap-h" hidden><span class="fl-lab">Đọc theo từng mảng</span><span class="fl-vtog" role="group" aria-label="Cách hiện"><button type="button" data-v="list" aria-pressed="true">Danh sách</button><button type="button" data-v="grid" aria-pressed="false">Dạng ô</button></span></div>
+    <div class="fl-chap-h" hidden><span class="fl-lab">Đọc theo từng mảng</span><button type="button" class="btn-ghost btn-sm fl-ch-all" hidden></button><span class="fl-vtog" role="group" aria-label="Cách hiện"><button type="button" data-v="list" aria-pressed="true">Danh sách</button><button type="button" data-v="grid" aria-pressed="false">Dạng ô</button></span></div>
     <div class="fl-chlist"></div>
     <div class="fl-luan-foot" hidden><button type="button" class="fl-link" id="flFull">Đọc luận giải đầy đủ ›</button></div>
     <div class="fl-luan-src"></div>`;
@@ -105,7 +105,7 @@
   [head.querySelector('label[for=focus]'), $('#focus'), $('#code'), $('#copyPrompt')].forEach(x => x && opt.lastChild.append(x));
   synth.querySelector('.fl-luan-src').before(opt);
   { const re = document.createElement('button'); re.type = 'button'; re.className = 'btn-ghost btn-sm fl-reread'; re.textContent = 'Viết lại luận giải';
-    re.onclick = () => { opt.open = false; startRead(); synth.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; opt.lastChild.append(re); }
+    re.onclick = () => { const P = window.TCPTS; if (P && P.on && !P.logged()) { P.askLogin('Đăng nhập để viết lại luận giải.'); return; } if (P && P.on) P.rewrite = true; opt.open = false; startRead(); synth.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; opt.lastChild.append(re); }
   // ô hỏi: tiêu đề và gợi ý
   // ô hỏi: chỉ một chỗ, ngay dưới bài luận ở Tổng quan
   const chat = $('#chat'); chatSlot.append(chat);
@@ -355,6 +355,7 @@
   // auth.js vừa kéo lời kể từ tài khoản về: vẽ lại thẻ Hôm nay
   let lastYmd = null;
   document.addEventListener('tc:ke-refresh', () => { if (UI.R() && lastYmd) renderToday(UI.R(), lastYmd); });
+  document.addEventListener('tc:points', () => { const f = todayBox.querySelector('.fl-ke textarea'); if (UI.R() && lastYmd && !(f && (f.value || f.disabled || document.activeElement === f))) renderToday(UI.R(), lastYmd); });
   // dấu hiệu nguy hiểm: hiện ngay chỗ có người thật hỗ trợ, không chờ AI
   const deacc = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
   function risky(t) {
@@ -369,14 +370,18 @@
     const box = todayBox.querySelector('.fl-ke'); if (!box) return;
     const list = keGet(R, ymd), days = Object.keys(keAll()[keId(R)] || {}).length;
     const item = e => `<div class="fl-ke-it"><div class="fl-ke-q">${esc(e.q)}</div>${risky(e.q) ? HELP : ''}<div class="fl-ke-a">${UI.md(e.a)}</div></div>`;
-    const left = KE_MAX - list.length;
+    // có điểm: 3 lần đầu mỗi ngày miễn phí, sau đó 1 điểm, tối đa 10 (đếm theo tài khoản); chưa đăng nhập: 3 lần
+    const P = window.TCPTS, pon = !!(P && P.on), pin = pon && P.logged();
+    const used = pin ? Math.max(P.state.keToday, list.length) : list.length, max = pin ? 10 : KE_MAX, left = max - used, paid = pin && used >= KE_MAX;
     box.innerHTML = `${isToday ? `<div class="fl-ke-top">${list.length ? '' : DD('C')}<h4>Hôm nay của bạn thế nào?</h4></div>` : list.length ? '<h4>Bạn đã kể hôm đó</h4>' : ''}
       <div class="fl-ke-list">${list.map(item).join('')}</div>
-      ${isToday ? (left > 0 ? `<form class="fl-ke-f"><textarea rows="2" maxlength="800" placeholder="${list.length ? 'Kể tiếp…' : 'Kể nghe, chuyện gì cũng được…'}" aria-label="Kể chuyện hôm nay"></textarea><button type="submit" class="btn-primary btn-sm">Gửi</button></form>`
-        : `<p class="small muted">Hôm nay bạn kể đủ ${KE_MAX} lần rồi, mai kể tiếp nhé.</p>`) : ''}
+      ${isToday ? (left > 0 ? `<form class="fl-ke-f"><textarea rows="2" maxlength="800" placeholder="${list.length ? 'Kể tiếp…' : 'Kể nghe, chuyện gì cũng được…'}" aria-label="Kể chuyện hôm nay"></textarea><button type="submit" class="btn-primary btn-sm">Gửi${paid ? '<span class="pts-tag"> · 1 điểm</span>' : ''}</button></form>${pin && !paid ? `<p class="small muted fl-ke-left">Hôm nay còn ${KE_MAX - used} lần miễn phí, sau đó 1 điểm mỗi lần.</p>` : ''}`
+        : pon && !pin ? `<p class="small muted">Hôm nay bạn kể đủ ${KE_MAX} lần miễn phí rồi. <button type="button" class="fl-link fl-ke-login">Đăng nhập</button> để kể thêm (1 điểm mỗi lần).</p>`
+        : `<p class="small muted">Hôm nay bạn kể đủ ${max} lần rồi, mai kể tiếp nhé.</p>`) : ''}
       <p class="fl-ke-st small" aria-live="polite"></p>
       ${days ? `<p class="fl-ke-note small"><button type="button" class="fl-ke-old">Những ngày đã kể (${days})</button></p>` : ''}`;
     const ob = box.querySelector('.fl-ke-old'); if (ob) ob.onclick = () => keSheet(R);
+    const kl = box.querySelector('.fl-ke-login'); if (kl) kl.onclick = () => window.TCAUTH && TCAUTH.login();
     const f = box.querySelector('form'); if (!f) return;
     const ta = f.querySelector('textarea'), st = box.querySelector('.fl-ke-st');
     ta.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); f.requestSubmit(); } };
@@ -396,9 +401,12 @@
       ta.value = ''; ta.disabled = f.querySelector('button').disabled = true; st.textContent = '';
       keCtl = new AbortController(); let text = '';
       try {
-        const res = await fetch('/api/luangiai', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-access-code': UI.code() }, signal: keCtl.signal,
-          body: JSON.stringify({ mode: 'ke', brief: UI.brief(), today: dayTxt, text: q, history: list.slice(-4) }) });
-        if (!res.ok) { let m = 'Máy chủ báo lỗi (' + res.status + ').'; try { m = (await res.json()).error || m; } catch (x) {} throw new Error(m); }
+        const body = { mode: 'ke', brief: UI.brief(), today: dayTxt, text: q, history: list.slice(-4) };
+        if (pon) await P.before(body); // đã quá 3 lần: hỏi đăng nhập hoặc báo hết điểm
+        const res = await fetch('/api/luangiai', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-access-code': UI.code(), ...(pon ? await P.headers() : {}) }, signal: keCtl.signal,
+          body: JSON.stringify(body) });
+        if (!res.ok) { let j = {}; try { j = await res.json(); } catch (x) {} if (pon) P.fail(res.status, j); throw new Error(j.error || 'Máy chủ báo lỗi (' + res.status + ').'); }
+        if (pon) { P.after(res); if (pin) P.state.keToday = used + 1; }
         const rd = res.body.getReader(), dec = new TextDecoder();
         for (;;) { const { done, value } = await rd.read(); if (done) break; text += dec.decode(value, { stream: true }); a.innerHTML = UI.md(text.split('\u0000ERR:')[0]); }
         if (text.includes('\u0000ERR:')) throw new Error(text.split('\u0000ERR:')[1] || 'Bị gián đoạn giữa chừng. Bấm Gửi lại.');
@@ -446,10 +454,12 @@
     const all = secs.map(get), quick = all.find(x => /đọc nhanh/i.test(x.title)), main = all.find(x => /cùng nói|chân dung/i.test(x.title));
     const mp = main && main.body.querySelector('p');
     say.innerHTML = `<span class="fl-lab">Bốn lá số cùng nói</span>${mp ? `<p class="fl-say-big">${mp.innerHTML}</p>` : ''}${quick ? `<ul class="fl-say-list">${[...quick.body.querySelectorAll('li')].slice(0, 4).map(li => `<li>${li.innerHTML}</li>`).join('')}</ul>` : ''}${main && main.body.children.length > 1 ? '<button type="button" class="fl-link" data-ch="main">Đọc tiếp ›</button>' : ''}`;
+    const chSec = all.find(x => /^các chương$/i.test(x.title));
+    if (chSec) { buildChapters(chSec, all.filter(x => x !== quick && x !== main && x !== chSec)); finishLuan(main); return; }
     const chs = all.filter(x => x !== quick && x !== main);
     chList.innerHTML = chs.map((c, i) => { const e = (CH_EL.find(([r]) => r.test(c.title)) || [0, 'tho'])[1];
       return `<button type="button" class="fl-ch el-${e}" data-ch="${i}"><span class="fl-ch-t">${esc(c.title)}</span><span class="fl-ch-s">${esc(firstSentence(c.body.textContent))}</span><span class="fl-ch-go" aria-hidden="true">›</span></button>`; }).join('');
-    chHead.hidden = !chs.length; lFoot.hidden = false; setView(view);
+    chHead.hidden = !chs.length; allBtn.hidden = true; lFoot.hidden = false; setView(view);
     anim(say, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], 600);
     [...say.children].forEach((c, i) => anim(c, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], 500 + i * 120));
     revealChs();
@@ -457,6 +467,82 @@
     chList.querySelectorAll('[data-ch]').forEach(b => b.onclick = () => openCh(chs[+b.dataset.ch], b));
     const more = say.querySelector('[data-ch=main]'); if (more) more.onclick = () => openCh(main, more);
   }
+  /* ---------- Chương viết riêng (từ 30/11/2026): tóm tắt miễn phí, mở chương thì AI mới viết ---------- */
+  // giống CHAPTERS trong prompt.js (khóa và tên phải khớp)
+  const CHAPTERS = [['tinh-cach', 'Tính cách: điểm mạnh và điểm cần lưu ý'], ['su-nghiep', 'Sự nghiệp và tài chính'], ['tinh-cam', 'Tình cảm và các mối quan hệ'],
+    ['cach-tuvi', 'Các cách nổi bật trên lá số Tử vi'], ['thoi-van', 'Thời vận 3 năm tới'], ['khac-nhau', 'Chỗ các trường phái nói khác nhau'], ['loi-khuyen', 'Lời khuyên cụ thể']];
+  const allBtn = chHead.querySelector('.fl-ch-all');
+  const norm = t => t.toLowerCase().normalize('NFC').replace(/[*:\s]+/g, ' ').trim();
+  const chKey = k => rKey() + '#ch:' + k;
+  const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  let curChs = [];
+  function buildChapters(chSec, extra) {
+    const lis = [...chSec.body.querySelectorAll('li')].map(li => li.textContent.trim());
+    curChs = CHAPTERS.map(([k, t]) => { const li = lis.find(x => norm(x).startsWith(norm(t))); if (!li) return null; const at = li.toLowerCase().indexOf(t.toLowerCase()), rest = at >= 0 ? li.slice(at + t.length) : li.slice(li.indexOf(':') + 1); return { k, t, s: rest.replace(/^[\s*:.\-–]+/, '').trim() }; }).filter(Boolean);
+    if (!curChs.length) curChs = CHAPTERS.filter(([k]) => k !== 'cach-tuvi' || /\[TỬ VI/.test(UI.brief())).map(([k, t]) => ({ k, t, s: '' }));
+    chList.innerHTML = curChs.map((c, i) => { const e = (CH_EL.find(([r]) => r.test(c.t)) || [0, 'tho'])[1];
+      return `<button type="button" class="fl-ch el-${e}" data-k="${c.k}"><span class="fl-ch-t">${esc(c.t)}</span><span class="fl-ch-s">${esc(c.s || 'Bấm để đọc chương này.')}</span><span class="fl-ch-p"></span><span class="fl-ch-go" aria-hidden="true">›</span></button>`; }).join('');
+    chList.querySelectorAll('[data-k]').forEach(b => b.onclick = () => openChapter(curChs.find(c => c.k === b.dataset.k), b));
+    chHead.hidden = false; lFoot.hidden = false; setView(view); paintCh();
+  }
+  function finishLuan(main) {
+    anim(say, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], 600);
+    [...say.children].forEach((c, i) => anim(c, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], 500 + i * 120));
+    revealChs();
+    const more = say.querySelector('[data-ch=main]');
+    if (more) more.onclick = () => { UI.openSheet(`<div class="sh-top"><div><span class="fl-lab">Luận giải</span><h3 id="sheetTitle">${esc(main.title)}</h3></div></div><div class="ai-out">${main.body.innerHTML}</div>`, more); popFrom(more); chOpen = true; };
+  }
+  // nhãn trên từng chương: Đã mở / Miễn phí / 3 điểm, và nút Mở hết
+  function allCost() { const P = window.TCPTS; if (!P || !P.on) return 0;
+    const locked = curChs.filter(c => !P.state.unlocked.has(c.k) && !lsGet(chKey(c.k))).length;
+    return Math.min(10, 3 * Math.max(0, locked - (P.state.freeUsed ? 0 : 1))); }
+  function paintCh() {
+    const P = window.TCPTS, on = !!(P && P.on);
+    chList.querySelectorAll('[data-k]').forEach(b => { const k = b.dataset.k, p = b.querySelector('.fl-ch-p'); if (!p) return;
+      const done = !!lsGet(chKey(k)) || (on && P.state.unlocked.has(k));
+      p.textContent = !on ? '' : done ? 'Đã mở' : !P.logged() || !P.state.freeUsed ? 'Miễn phí 1 chương' : '3 điểm';
+      p.className = 'fl-ch-p' + (done ? ' done' : ''); });
+    const n = allCost(); allBtn.hidden = !on || !curChs.length || n === 0; allBtn.textContent = `Mở hết · ${n} điểm`;
+  }
+  document.addEventListener('tc:points', paintCh);
+  // bấm Viết lại rồi chọn Thôi (hoặc thiếu điểm): trả lại bài đang có
+  document.addEventListener('tc:read-cancel', () => { synth.classList.remove('streaming'); buildLuan(); });
+  async function openChapter(c, from) {
+    if (!c) return;
+    const shell = body => `<div class="sh-top"><div><span class="fl-lab">Luận giải · đọc kỹ</span><h3 id="sheetTitle">${esc(c.t)}</h3></div></div><div class="ai-out fl-ch-out">${body}</div>`;
+    const cached = lsGet(chKey(c.k));
+    if (cached) { UI.openSheet(shell(UI.md(cached)), from); popFrom(from); chOpen = true; return; }
+    const P = window.TCPTS;
+    if (P && P.on && !P.logged()) { P.askLogin('Đăng nhập để đọc miễn phí 1 chương tự chọn. Các chương khác 3 điểm mỗi chương.'); return; }
+    UI.openSheet(shell(`<p class="fl-wait">Đang viết chương này<span class="fl-dots"><i></i><i></i><i></i></span></p>`), from); popFrom(from); chOpen = true;
+    const out = $('#sheet .fl-ch-out');
+    try {
+      const text = await UI.aiStream({ mode: 'chuong', chapter: c.k, brief: UI.brief(), first: UI.first(), focus: ($('#focus') || {}).value, ctx: ($('#ctx') || {}).value || '' }, t => { if (out.isConnected) out.innerHTML = UI.md(t); });
+      lsSet(chKey(c.k), text); if (P && P.on) P.unlock(c.k); paintCh();
+    } catch (e) {
+      if (e.points) { $('#sheet [data-close]')?.click(); return; }
+      if (out.isConnected) out.innerHTML = e.name === 'AbortError' ? '<p class="muted">Đã dừng.</p>' : `<p class="err">${esc(e.message)}</p>`;
+    }
+  }
+  allBtn.onclick = async () => {
+    const P = window.TCPTS; if (!P || !P.on) return;
+    if (!P.logged()) { P.askLogin('Đăng nhập để mở các chương.'); return; }
+    const n = allCost(), keys = curChs.map(c => c.k), bal = P.state.balance ?? 0; if (!n) return;
+    if (bal < n) { P.fail(402, { need: n, balance: bal }); return; }
+    const nLeft = curChs.filter(c => !P.state.unlocked.has(c.k) && !lsGet(chKey(c.k))).length;
+    const ok = await P.dialog(`<h3>Mở ${nLeft === keys.length ? 'hết ' + keys.length : nLeft + ' chương còn lại'}${nLeft === keys.length ? ' chương' : ''}?</h3><p>Dùng <b>${n} điểm</b>, bạn còn <b>${bal}</b> → <b>${bal - n}</b>. Mở rồi thì đọc lúc nào cũng được, không tốn thêm.</p>`, [{ t: 'Thôi', v: false }, { t: `Mở hết · ${n} điểm`, v: true, primary: true }]);
+    if (!ok) return;
+    allBtn.disabled = true;
+    try {
+      const res = await fetch('/api/luangiai', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-access-code': UI.code(), ...(await P.headers()) }, body: JSON.stringify({ action: 'unlock_all', ckey: P.ckey(), chapters: keys }) });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) { P.fail(res.status, j); if (res.status !== 401 && res.status !== 402) UI.toast(j.error || 'Chưa mở được, thử lại sau.'); return; }
+      keys.forEach(k => P.state.unlocked.add(k)); P.state.freeUsed = true; P.state.balance = j.balance; P.refresh();
+      UI.toast('Đã mở hết. Bấm chương nào để đọc, không tốn thêm điểm.');
+    } finally { allBtn.disabled = false; }
+  };
+
   // đọc xong một chương (đóng khung chương) thì báo cho install.js mời cài lên điện thoại
   let chOpen = false;
   { const sh = $('#sheet'); if (sh) new MutationObserver(() => { if (sh.hidden && chOpen) { chOpen = false; document.dispatchEvent(new CustomEvent('tc:chapter-read')); } }).observe(sh, { attributes: true, attributeFilter: ['hidden'] }); }
@@ -480,6 +566,7 @@
   const CHIPS = ['Tháng này của tôi thế nào?', 'Năm sau có nên đổi việc không?', 'Tiền bạc của tôi nên giữ thế nào?'];
   const dock = el('form', 'fl-dock'); dock.setAttribute('aria-label', 'Hỏi Tứ Chiếu');
   dock.innerHTML = `<div class="fl-dock-chips">${CHIPS.map(c => `<button type="button" class="fl-chip">${c}</button>`).join('')}</div><div class="fl-dock-row"><input name="q" placeholder="Hỏi Tứ Chiếu về bạn…" autocomplete="off" aria-label="Câu hỏi"><button type="submit" class="fl-dock-go" aria-label="Hỏi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>`;
+  dock.insertAdjacentHTML('beforeend', '<p class="pts-dock-note"></p>');
   document.body.append(dock);
   function askOpen(q) { askSheet.hidden = false; document.body.classList.add('asking');
     if (q) { $('#ask').value = q; $('#askGo').click(); } else requestAnimationFrame(() => $('#ask').focus({ preventScroll: true }));

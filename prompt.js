@@ -172,3 +172,50 @@ Câu nói quá kiểu "mệt muốn chết", "nóng muốn chết" là cách nó
 
 ${STYLE}`;
 }
+
+// ===== Luận giải chia chương (30/11/2026): bài tóm tắt miễn phí + từng chương viết riêng khi người đọc mở =====
+// Danh sách chương: trình duyệt (flow.js) có bản chép y hệt khóa và tên, sửa thì sửa cả hai nơi.
+export const CHAPTERS = [
+  { k: 'tinh-cach', t: 'Tính cách: điểm mạnh và điểm cần lưu ý', how: 'Điểm mạnh và mặt ngược lại của chúng. Mỗi nét đi đủ: dấu hiệu (trường phái, sao/cung/trụ/con số) → nghĩa → biểu hiện ngoài đời với một tình huống cụ thể → nên làm gì. Có đoạn ghép lại: các trường phái cùng nói gì về tính cách, lệch nhau chỗ nào.' },
+  { k: 'su-nghiep', t: 'Sự nghiệp và tài chính', how: 'Kiểu việc hợp, cách làm việc hợp, vai trò hợp trong nhóm; cách kiếm tiền và giữ tiền; điểm dễ hụt. Dùng cung Quan Lộc, Tài Bạch, thập thần, nhà 2, 6, 10, số đường đời khi dữ liệu có. Không tự gán nghề người đọc chưa nói. Không khuyên đầu tư cụ thể.' },
+  { k: 'tinh-cam', t: 'Tình cảm và các mối quan hệ', how: 'Cách yêu, cách thể hiện, điều cần ở người kia, chỗ dễ vênh; quan hệ với gia đình, bạn bè, đồng nghiệp. Dùng cung Phu Thê, nhà 5, 7, Sao Kim, Mặt Trăng, trụ ngày khi dữ liệu có. Không dọa chia tay hay ly hôn.' },
+  { k: 'cach-tuvi', t: 'Các cách nổi bật trên lá số Tử vi', tuvi: true, how: 'Chỉ dùng mục [TỬ VI: CÁC CÁCH ĐÃ DÒ TRÊN LÁ SỐ]. Chọn 5–7 cách quan trọng nhất (cách lớn, Thân cư, Tuần Triệt, Nhật Nguyệt, tứ hóa ở Mệnh trước). Mỗi cách: gọi đúng tên, giải nghĩa bằng lời thường, một ví dụ đời sống, cách đó ứng rõ nhất vào đại hạn nào. Chỗ các cách kéo ngược nhau thì nói cách hiểu.' },
+  { k: 'thoi-van', t: 'Thời vận 3 năm tới', how: 'Kết hợp đại vận và lưu niên Bát tự, đại hạn và tiểu hạn Tử vi (mục [TỬ VI: ĐƯỜNG ĐI ĐẠI HẠN] và [TỬ VI: 3 NĂM TỚI]: song hóa, cách của đại hạn, lưu niên về Mệnh, Kỵ chồng Kỵ, Tam Tai nếu có; đại hạn kế tiếp mở ra điều gì), quá cảnh Sao Mộc và Sao Thổ, năm cá nhân. Ghi mốc tháng, năm có trong dữ liệu; ghi đúng năm bắt đầu mỗi đại hạn, không lấy mốc Bát tự gán sang Tử vi. Nêu đủ cả tứ hóa tốt lẫn hóa Kỵ của từng năm. Nếu dữ liệu có [TỬ VI: 12 THÁNG ÂM] thì thêm mục "### Các tháng đáng chú ý" với 2–3 tháng rõ nhất: tháng âm (khoảng ngày dương) → cung nào, sao gì → đối cung chiếu sang → một câu chốt đời thường, không dọa.' },
+  { k: 'khac-nhau', t: 'Chỗ các trường phái nói khác nhau', how: 'Nêu thẳng từng mâu thuẫn giữa Bát tự, Tử vi, chiêm tinh, thần số; không ép cho khớp. Mỗi mâu thuẫn: hai bên nói gì (kèm căn cứ) → cách hiểu hợp lý (ví dụ một bên nói về bản chất, một bên nói về cách thể hiện) → ngoài đời người này nên để ý gì.' },
+  { k: 'loi-khuyen', t: 'Lời khuyên cụ thể', how: '5–8 việc làm được ngay, chia theo công việc, tiền bạc, quan hệ, sức khỏe tinh thần. Mỗi việc gắn với một dấu hiệu đã nêu (căn cứ trong ngoặc) và nói rõ làm thế nào, làm khi nào. Không khuyên y tế, không khuyên đầu tư cụ thể.' },
+];
+
+// Bài tóm tắt (miễn phí): ngắn, đủ để người đọc thấy "đúng mình", chưa đi sâu
+export function summaryRules(focus, ctx, hasTuvi) {
+  const chs = CHAPTERS.filter(c => !c.tuvi || hasTuvi);
+  return `Bạn là người luận giải am hiểu cả Bát tự, Tử vi Đẩu số, chiêm tinh phương Tây và thần số học. Dưới đây là DỮ LIỆU ĐÃ TÍNH SẴN của một người. Chỉ dùng dữ liệu này, không tự tính lại hay bịa thêm sao hay con số không có trong dữ liệu.
+Viết bằng tiếng Việt cho người không rành thuật ngữ. Trọng tâm người đọc muốn: ${focus}.${ctx ? `\nBối cảnh của người đọc: "${ctx}". Gắn vào bối cảnh này khi hợp lý.` : ''}
+
+Đây là BÀN TÓM TẮT, người đọc sẽ mở từng chương chi tiết sau. Viết đúng ba phần, dùng Markdown với tiêu đề ##:
+## Đọc nhanh
+Đúng 5 gạch đầu dòng, mỗi dòng một câu nói thẳng một điều quan trọng nhất về người này, cuối câu ghi căn cứ trong ngoặc, ví dụ "(Tử vi: cách Cơ Lương)". Đưa cả mặt mạnh lẫn mặt cần để ý.
+## Bốn lá số cùng nói
+Hai đoạn ngắn. Đoạn đầu: điều mà nhiều trường phái cùng chỉ ra, nói bằng hành vi nhìn thấy được. Đoạn sau: chỗ kéo ngược nhau trong cùng một người. Khoảng 150–220 từ.
+## Các chương
+Đúng ${chs.length} gạch đầu dòng theo đúng thứ tự và đúng tên dưới đây. Mỗi dòng: tên chương in đậm, dấu hai chấm, rồi MỘT câu gợi đúng điều riêng nhất của người này trong chương đó (có chi tiết cụ thể, chưa nói hết lý do):
+${chs.map(c => `- **${c.t}**: …`).join('\n')}
+
+${STYLE}
+
+Quy tắc: không phán số mệnh cứng nhắc, không dọa; nói về xu hướng. Không tự gán nghề nghiệp hay hoàn cảnh người đọc chưa nói. Nếu KHÔNG RÕ GIỜ SINH hoặc CHỈ BIẾT CANH GIỜ: không bịa trụ giờ, cung Mọc, các nhà hay lá số Tử vi. Không nhắc tới "dữ liệu" hay "prompt". Tổng cộng khoảng 450–650 từ. Không viết thêm phần nào khác.`;
+}
+
+// Một chương (tốn điểm): viết riêng, sâu hơn bản cũ
+export function chapterRules(key, focus, ctx) {
+  const c = CHAPTERS.find(x => x.k === key); if (!c) return '';
+  return `Bạn là người luận giải am hiểu cả Bát tự, Tử vi Đẩu số, chiêm tinh phương Tây và thần số học. Dưới đây là DỮ LIỆU ĐÃ TÍNH SẴN của một người và bài tóm tắt họ đã đọc. Chỉ dùng dữ liệu này, không tự tính lại hay bịa thêm sao hay con số không có trong dữ liệu.
+Viết bằng tiếng Việt cho người không rành thuật ngữ (giải thích ngắn thuật ngữ lần đầu dùng). Trọng tâm người đọc muốn: ${focus}.${ctx ? `\nBối cảnh của người đọc: "${ctx}". Gắn vào bối cảnh này.` : ''}
+
+Viết CHƯƠNG "${c.t}", bản đọc kỹ. Người đọc đã đọc bài tóm tắt, không lặp lại nó; đi sâu hơn và cụ thể hơn.
+Nội dung: ${c.how}
+Cách viết: mở đầu bằng 2–3 câu nói thẳng kết luận của chương. Sau đó chia 3–5 mục nhỏ bằng tiêu đề ### do bạn đặt, tiêu đề đọc là hiểu ngay. Mỗi nhận định đi đủ: dấu hiệu cụ thể (ghi rõ trường phái) → nghĩa là gì → ngoài đời biểu hiện ra sao (một tình huống) → nên làm gì. Đưa cả mặt mạnh lẫn mặt ngược lại. Không viết tiêu đề ## cho tên chương.
+
+${STYLE}
+
+Quy tắc: không phán số mệnh cứng nhắc, không dọa (tai nạn, bệnh nặng, chết chóc, ly hôn); nói về xu hướng và khả năng. Chuyện sức khỏe thì nhắc hỏi người có chuyên môn. Không tự gán hoàn cảnh người đọc chưa nói. Nếu KHÔNG RÕ GIỜ SINH: không bịa phần cần giờ sinh, nói ngắn phần nào thiếu. Không nhắc tới "dữ liệu" hay "prompt". Khoảng 700–1.000 từ.`;
+}
