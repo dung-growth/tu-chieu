@@ -568,7 +568,6 @@
   const CHIPS = ['Tháng này của tôi thế nào?', 'Năm sau có nên đổi việc không?', 'Tiền bạc của tôi nên giữ thế nào?'];
   const dock = el('form', 'fl-dock'); dock.setAttribute('aria-label', 'Hỏi Tứ Chiếu');
   dock.innerHTML = `<div class="fl-dock-chips">${CHIPS.map(c => `<button type="button" class="fl-chip" data-q="${c}">${c}</button>`).join('')}</div><div class="fl-dock-row"><input name="q" placeholder="Hỏi Tứ Chiếu về bạn…" autocomplete="off" aria-label="Câu hỏi"><button type="submit" class="fl-dock-go" aria-label="Hỏi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>`;
-  dock.insertAdjacentHTML('beforeend', '<p class="pts-dock-note"></p>');
   document.body.append(dock);
   function askOpen(q) { askSheet.hidden = false; document.body.classList.add('asking');
     if (q) { $('#ask').value = q; $('#askGo').click(); } else requestAnimationFrame(() => $('#ask').focus({ preventScroll: true }));

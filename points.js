@@ -88,7 +88,7 @@
     if (!chip) { const ab = $('#authBtn'); if (!ab) return; chip = document.createElement('button'); chip.type = 'button'; chip.className = 'pts-chip'; ab.before(chip); chip.onclick = info; }
     chip.hidden = !logged() || S.balance == null;
     chip.innerHTML = `<b>${S.balance ?? ''}</b> điểm`; chip.title = 'Điểm của bạn';
-    const dh = $('.pts-dock-note'); if (dh) dh.innerHTML = logged() && S.balance != null ? `Mỗi câu hỏi 2 điểm · còn ${S.balance}` : 'Đăng nhập để hỏi · 100 người đầu được tặng 100 điểm';
+    const di = $('.fl-dock input[name=q]'); if (di) di.placeholder = logged() ? 'Hỏi Tứ Chiếu · 2 điểm/câu' : 'Đăng nhập để hỏi Tứ Chiếu';
     tagAll();
   }
   function flash(d) { if (!chip) return; const s = document.createElement('span'); s.className = 'pts-flash'; s.textContent = (d > 0 ? '+' : '') + d; chip.append(s); setTimeout(() => s.remove(), 1400); }

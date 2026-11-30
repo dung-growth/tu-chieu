@@ -560,7 +560,7 @@ html,body.flow{overflow-x:clip}
 .pts-dock-note,.pts-tag{display:none}
 .pts-on .pts-tag{display:inline;font-weight:500;opacity:.75}
 .pts-on .pts-old{display:none}
-.pts-on .pts-dock-note{display:block;margin:4px 6px 0;font-size:12px;color:var(--ink-3);text-align:right}
+
 .pts-chip{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:inline-flex;align-items:center;gap:4px;height:36px;padding:0 12px;margin-right:8px;border-radius:999px;border:1px solid var(--line);background:var(--sheet);font-size:14px;color:var(--ink-2);white-space:nowrap}
 .pts-chip b{color:var(--ink);font-weight:700} .pts-chip[hidden]{display:none} .pts-chip:focus-visible{outline:2px solid var(--seal);outline-offset:2px}
 :root[data-skin=vui] .pts-chip{border:2px solid var(--ink);box-shadow:2px 2px 0 var(--ink)}
@@ -624,7 +624,7 @@ html,body.flow{overflow-x:clip}
 .fl-chap-h{justify-content:flex-start;gap:12px}
 .fl-chap-h .fl-ch-all{margin-left:0;order:3}
 .fl-chap-h .fl-vtog{order:2}
-body.flow.has-result{padding-bottom:calc(140px + env(safe-area-inset-bottom))}
+body.flow.has-result{padding-bottom:calc(118px + env(safe-area-inset-bottom))}
 /* nút nhắc mỗi ngày ở thẻ Hôm nay */
 .fl-push{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 0;padding:10px 12px;border-radius:var(--r);background:var(--sunken);font-size:14px;color:var(--ink-2)}
 .fl-push[hidden]{display:none} .fl-push > span{flex:1 1 220px}
