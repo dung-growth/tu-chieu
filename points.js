@@ -143,11 +143,31 @@
 
   const PT = window.TCPTS = { on: false, state: S, reasonOf, before, headers, after, fail, ckey, logged, refresh, giftLine, askLogin, dialog, price: PRICE,
     unlock: k => { S.unlocked.add(k); if (!S.freeUsed) S.freeUsed = true; document.dispatchEvent(new CustomEvent('tc:points')); } };
-  function start() {
+  // Mã chủ trang: nhập ở ô "Mã truy cập" (hoặc mở trang với ?code=...) thì đọc hết, không cần đăng nhập, không tốn điểm
+  const CODE_KEY = 'tuchieu:code';
+  try {
+    const u = new URL(location.href), c = u.searchParams.get('code');
+    if (c != null) { localStorage.setItem(CODE_KEY, c.trim()); const el = $('#code'); if (el) el.value = c.trim(); u.searchParams.delete('code'); history.replaceState(null, '', u.pathname + u.search + u.hash); }
+  } catch (e) {}
+  const codeNow = () => { const el = $('#code'); return ((el && el.value) || '').trim(); };
+  let ownerCheck = null;
+  function isOwner() {
+    const c = codeNow(); if (!c) return Promise.resolve(false);
+    return ownerCheck || (ownerCheck = fetch('/api/config', { headers: { 'x-access-code': c }, cache: 'no-store' }).then(r => r.json()).then(j => !!j.owner).catch(() => false));
+  }
+  const codeEl = $('#code');
+  if (codeEl) codeEl.addEventListener('change', () => {
+    const c = codeEl.value.trim(); let old = ''; try { old = localStorage.getItem(CODE_KEY) || ''; localStorage.setItem(CODE_KEY, c); } catch (e) {}
+    if (c !== old) { UI.toast('Đã lưu mã, đang tải lại trang…'); setTimeout(() => location.reload(), 600); }
+  });
+  async function start() {
     const a = A(); if (!a) return;
-    PT.on = !!(a.cfg && a.cfg.points && a.sb());
+    const want = !!(a.cfg && a.cfg.points && a.sb());
+    PT.owner = want && await isOwner();
+    PT.on = want && !PT.owner;
     document.documentElement.classList.toggle('pts-on', PT.on);
     if (PT.on) { left(); refresh(); }
+    if (PT.owner && !start.told) { start.told = true; UI.toast('Mã chủ trang: đọc hết, không cần đăng nhập, không tốn điểm.'); }
   }
   document.addEventListener('tc:auth', start);
   document.addEventListener('tc:saved', () => PT.on && refresh()); // đổi lá số: tải lại chương đã mở của lá số đó
