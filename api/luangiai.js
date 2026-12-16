@@ -188,12 +188,11 @@ function firstPiece(gen, ms) {
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Chỉ nhận POST.' });
   const list0 = providers();
-  if (!list0.length) return res.status(500).json({ error: 'Chưa cài GEMINI_API_KEY hoặc OPENROUTER_API_KEY trên Vercel.' });
-
   const code = String(req.headers['x-access-code'] || '');
   const owner = !!process.env.OWNER_CODE && code === process.env.OWNER_CODE;
   if (!owner && process.env.ACCESS_CODE && code !== process.env.ACCESS_CODE)
     return res.status(401).json({ error: 'Sai hoặc thiếu mã truy cập.' });
+  if (!list0.length) { console.error('Chưa cài GEMINI_API_KEY hoặc OPENROUTER_API_KEY'); return res.status(500).json({ error: owner ? 'Chưa cài GEMINI_API_KEY hoặc OPENROUTER_API_KEY trên Vercel.' : 'Tứ Chiếu đang tạm nghỉ, bạn quay lại sau nhé.' }); }
 
   const b = req.body || {};
   // Điểm: xác định loại việc, ai đang dùng, đủ điểm không (chưa trừ; chỉ trừ khi AI đã có chữ đầu tiên)
@@ -245,7 +244,7 @@ export default async function handler(req, res) {
   hits.set(ip, list);
   if (!owner && !charge && list.length >= LIMIT) {
     const mins = Math.max(1, Math.ceil((list[0] + 3600e3 - now) / 60e3));
-    return res.status(429).json({ error: `Bạn đã dùng hết ${LIMIT} lượt trong giờ này, khoảng ${mins} phút nữa sẽ có lại. Trong lúc chờ, dùng nút "Sao chép lời nhắc" để luận giải bằng ChatGPT hoặc Gemini của bạn.` });
+    return res.status(429).json({ error: `Bạn đã dùng hết ${LIMIT} lượt trong giờ này, khoảng ${mins} phút nữa sẽ có lại.` });
   }
 
   const brief = clip(b.brief, 20000);
@@ -314,11 +313,13 @@ export default async function handler(req, res) {
   }
   if (!gen) {
     const st = lastErr?.status;
-    const msg = st === 429 ? 'Đã hết lượt AI miễn phí hôm nay. Dùng nút "Sao chép lời nhắc" để luận giải ở nơi khác.'
+    const msg = st === 429 ? 'Đã hết lượt AI miễn phí hôm nay.'
       : (st === 401 || st === 403) ? 'Khóa AI không hợp lệ hoặc chưa được bật, kiểm tra GEMINI_API_KEY / OPENROUTER_API_KEY.'
       : lastErr?.timeout ? 'AI đang quá tải, thử lại sau ít phút.'
       : 'AI đang bận hoặc lỗi, thử lại sau.';
-    // Ghi rõ đã thử những nguồn nào và vì sao hỏng, để chủ trang biết sửa chỗ nào
+    // Người dùng chỉ thấy câu chung: không tên model, không tên khóa, không lý do kỹ thuật
+    if (!owner) return res.status(502).json({ error: (st === 429 || lastErr?.timeout ? 'Tứ Chiếu đang đông người hỏi, bạn thử lại sau ít phút nhé.' : 'Chưa viết được bài lúc này, bạn thử lại sau ít phút nhé.') + (charge ? ' Chưa trừ điểm nào.' : '') });
+    // Chỉ chủ trang: ghi rõ đã thử những nguồn nào và vì sao hỏng, để chủ trang biết sửa chỗ nào
     const orBusy = tried.some(x => !/^Gemini/.test(x) && /hết lượt/.test(x));
     const note = ` (Đã thử ${tried.join('; ')}.${process.env.OPENROUTER_API_KEY ? '' : ' Chưa có dự phòng vì chưa cài OPENROUTER_API_KEY trên Vercel.'}${orBusy ? ' Model miễn phí trên OpenRouter hay báo hết lượt khi đông người dùng, hoặc khi tài khoản đã dùng hết 50 lượt miễn phí trong ngày (nạp một lần 10 USD thì lên 1.000 lượt/ngày).' : ''})`;
     return res.status(502).json({ error: msg + note });
