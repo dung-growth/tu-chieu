@@ -1,0 +1,19 @@
+/* Tứ Chiếu: cảnh đồng cỏ ở đầu trang (dong-co.js) */
+body.flow .hero{padding:0}
+body.flow .hero>.container{display:block;max-width:none;padding:0}
+.canh{position:relative;overflow:hidden;height:calc(100svh - 61px - env(safe-area-inset-top,0px));min-height:540px;max-height:1100px;background:#16235a;color:#F7F1E6;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:pan-y}
+.canh-nen,.canh-gio,.canh-meo{position:absolute;inset:0;width:100%;height:100%}
+.canh-nen{background:url(assets/dong-co/nen-ngang.webp) 72% 100%/cover no-repeat}.canh.doc .canh-nen{background-image:url(assets/dong-co/nen-doc.webp)}
+.canh-gio{opacity:0}.co-gio .canh-gio{opacity:1}.canh-meo{pointer-events:none}
+.canh-chu{position:absolute;z-index:2;left:max(20px,calc(50vw - 560px));top:clamp(28px,9%,96px);width:min(34em,calc(100% - 40px));pointer-events:none}.canh-chu .btn-primary{pointer-events:auto}
+body.flow .hero .canh h1{font-family:Lora,Georgia,serif;font-weight:500;letter-spacing:-.01em;font-size:clamp(36px,5vw,64px);line-height:1.12;margin:0;color:#F7F1E6}
+body.flow .hero .canh h1 span{color:inherit}
+body.flow .hero .canh .lede{color:#DDE2F4;margin-top:14px;max-width:27em}
+body.flow .hero .canh .hero-cta{display:flex;margin-top:22px}
+body.flow .hero .canh .btn-primary{background:#FFC274;color:#24160A;border-color:transparent;border-radius:99px;box-shadow:0 6px 30px #ff9d3a55}
+.canh-mach{font-size:14px;color:#DDE2F4;margin:16px 0 0;max-width:min(27em,56vw)}
+.canh-ghi{position:absolute;z-index:2;left:0;right:0;bottom:10px;text-align:center;font-size:13px;color:#EAF0E4;text-shadow:0 1px 6px #0009;pointer-events:none;padding:0 16px;margin:0}
+body.flow .hero .form-card{max-width:800px;width:calc(100% - 32px);margin:40px auto;scroll-margin-top:80px}
+body.flow .hero .dd-a{display:none}
+@media(max-width:700px){.canh-chu{top:24px}}
+@media(max-height:640px) and (min-width:701px){.canh-chu{top:20px}body.flow .hero .canh h1{font-size:38px}.canh-mach{display:none}}
