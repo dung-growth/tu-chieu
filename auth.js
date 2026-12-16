@@ -69,8 +69,10 @@
   const STANDALONE = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
   // app đã cài trên iPhone/iPad: Apple mở cửa sổ Google ra Safari rồi không quay về app được, nên chỉ cho đăng nhập bằng mã qua email
   const IOS_APP = STANDALONE && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+  // iPhone/iPad: cửa sổ Google bật lên hay bị mất liên lạc với trang (đăng nhập xong trang không biết), nên chuyển hẳn trang đi rồi quay về
+  const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   function loginSheet() {
-    const mailFirst = STANDALONE;
+    const mailFirst = STANDALONE || IN_APP;
     const google = `<div class="auth-gis"><button type="button" class="btn-ghost auth-google">${G}<span>Tiếp tục với Google</span></button></div>${IN_APP ? '<p class="small muted" style="margin:6px 0 0">Đang mở trong Facebook hoặc Zalo: Google sẽ chặn. Bấm ⋯ rồi chọn mở bằng trình duyệt.</p>' : ''}`;
     const mail = `<form class="auth-mail"><input type="email" required autocomplete="email" placeholder="email của bạn" aria-label="Email"><button type="submit" class="btn-primary">Gửi mã</button></form>
       <form class="auth-code" hidden><input inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="10" placeholder="Mã trong email" aria-label="Mã đăng nhập"><button type="submit" class="btn-primary">Vào</button></form>`;
@@ -79,7 +81,7 @@
       ${window.TCPTS && TCPTS.on ? TCPTS.giftLine() : ''}
       <label class="auth-ok"><input type="checkbox" id="authOk"><span>Đồng ý lưu email và lá số vào tài khoản · <a href="/chinh-sach-bao-mat.html" target="_blank" rel="noopener">Chính sách</a></span></label>
       ${IOS_APP ? `<p class="small muted" style="margin:0 0 8px">Nhập email, Tứ Chiếu gửi mã số để bạn nhập ở đây. Trước đây đăng nhập bằng Google thì cứ nhập đúng email Google đó, vẫn ra tài khoản cũ.</p>${mail}`
-        : mailFirst ? `<p class="small muted" style="margin:0 0 8px">Nhận mã qua email rồi nhập ở đây. Cách này chạy chắc nhất trên app đã cài.</p>${mail}<div class="auth-or"><span>hoặc</span></div>${google}`
+        : mailFirst ? `<p class="small muted" style="margin:0 0 8px">Nhận mã qua email rồi nhập ở đây. ${IN_APP ? 'Cách này chạy được ngay trong Zalo, Facebook.' : 'Cách này chạy chắc nhất trên app đã cài.'}</p>${mail}<div class="auth-or"><span>hoặc</span></div>${google}`
         : `${google}<div class="auth-or"><span>hoặc nhận mã qua email</span></div>${mail}`}
       <p class="auth-st small" aria-live="polite"></p>
       <p class="small muted" style="margin-top:14px"><a href="/dieu-khoan.html" target="_blank" rel="noopener">Điều khoản sử dụng</a></p>`);
@@ -87,7 +89,7 @@
     const need = () => { if (ok.checked) { try { localStorage.setItem(CONSENT_KEY, JSON.stringify({ v: CONSENT_V, at: new Date().toISOString() })); } catch (e) {} return true; }
       st.innerHTML = '<span class="err">Bạn cần đánh dấu đồng ý ở trên để tạo tài khoản.</span>'; ok.focus(); return false; };
     // có GOOGLE_CLIENT_ID: thay nút cũ bằng nút Google thật; lỗi thì giữ nút cũ
-    if (GID && !IN_APP && !IOS_APP) { const box = $('#sheet .auth-gis'); mountGis(box, st, need).then(() => {
+    if (GID && !IN_APP && !IOS) { const box = $('#sheet .auth-gis'); mountGis(box, st, need).then(() => {
         const lock = document.createElement('button'); lock.type = 'button'; lock.className = 'auth-gis-lock'; lock.setAttribute('aria-label', 'Đánh dấu đồng ý trước');
         lock.onclick = () => need(); box.append(lock); const sync = () => { lock.hidden = ok.checked; }; ok.addEventListener('change', sync); sync();
       }).catch(() => {}); }
@@ -314,16 +316,19 @@
     if (!cfg || !cfg.supabaseUrl) { btn.onclick = () => UI.toast('Đăng nhập sắp mở.'); expose(cfg); return; }
     try { await loadScript('lib/supabase.min.js'); } catch (e) { btn.onclick = () => UI.toast('Không tải được phần đăng nhập, thử tải lại trang.'); return; }
     sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnon, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' } });
+    const back = /[?&]code=/.test(location.search); // vừa từ Google hoặc link email quay về
     const { data } = await sb.auth.getSession(); user = data.session ? data.session.user : null; paint();
     expose(cfg);
+    let greeted = false; const greet = () => { if (greeted) return; greeted = true; setTimeout(() => { afterLogin(); UI.toast('Đã đăng nhập. Lá số sẽ tự lưu vào tài khoản.'); $('#sheet:not([hidden]) [data-close]')?.click(); }, 0); };
     sb.auth.onAuthStateChange((ev, ses) => {
       const was = user; user = ses ? ses.user : null; paint(); paintHistLink();
       if (!!was !== !!user) document.dispatchEvent(new CustomEvent('tc:auth', { detail: { in: !!user } }));
-      if (ev === 'SIGNED_IN' && !was) setTimeout(() => { afterLogin(); UI.toast('Đã đăng nhập. Lá số sẽ tự lưu vào tài khoản.'); $('#sheet:not([hidden]) [data-close]')?.click(); }, 0);
+      if (!user) greeted = false; else if (ev === 'SIGNED_IN' && !was) greet();
     });
     // link đăng nhập trả về ?code=… : dọn khỏi thanh địa chỉ cho gọn
     const err = new URLSearchParams(location.search).get('error_description');
     if (err) UI.toast('Đăng nhập chưa thành công: ' + err);
+    else if (back) user ? greet() : UI.toast('Chưa đăng nhập được. Thử lại, hoặc dùng mã gửi qua email.');
     if (/[?&](code|error_description)=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
     btn.onclick = () => user ? accountSheet() : loginSheet();
     document.addEventListener('tc:saved', e => saveChart(e.detail));

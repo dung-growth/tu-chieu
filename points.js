@@ -76,8 +76,13 @@
     const b = res.headers.get('X-Points-Balance'), c = +res.headers.get('X-Points-Cost') || 0;
     if (b != null && b !== '') { S.balance = +b; paint(); if (c) flash(-c); document.dispatchEvent(new CustomEvent('tc:points')); }
   }
+  // máy chủ báo hết phiên mà máy này vẫn đang đăng nhập: tự làm mới phiên, đừng bắt đăng nhập lại từ đầu
+  async function renew(msg) {
+    let ok = false; try { const { data, error } = await A().sb().auth.refreshSession(); ok = !error && !!data.session; } catch (e) {}
+    if (ok) UI.toast('Đã làm mới phiên đăng nhập. Bạn bấm lại lần nữa nhé.'); else askLogin(msg);
+  }
   function fail(status, j) {
-    if (status === 401 && j && j.login) askLogin(j.error);
+    if (status === 401 && j && j.login) logged() ? renew(j.error) : askLogin(j.error);
     else if (status === 402 && j && j.need != null) { S.balance = j.balance; paint(); outOfPoints(j.need, j.balance); }
   }
 
@@ -145,9 +150,12 @@
     unlock: k => { S.unlocked.add(k); if (!S.freeUsed) S.freeUsed = true; document.dispatchEvent(new CustomEvent('tc:points')); } };
   // Mã chủ trang: nhập ở ô "Mã truy cập" (hoặc mở trang với ?code=...) thì đọc hết, không cần đăng nhập, không tốn điểm
   const CODE_KEY = 'tuchieu:code';
+  // Google và link trong email cũng trả về ?code=... (dạng UUID). Đó là mã đăng nhập của auth.js: không được lấy, không được xóa khỏi địa chỉ.
+  const LOGIN_CODE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  try { if (LOGIN_CODE.test(localStorage.getItem(CODE_KEY) || '')) { localStorage.removeItem(CODE_KEY); const el = $('#code'); if (el) el.value = ''; } } catch (e) {}
   try {
     const u = new URL(location.href), c = u.searchParams.get('code');
-    if (c != null) { localStorage.setItem(CODE_KEY, c.trim()); const el = $('#code'); if (el) el.value = c.trim(); u.searchParams.delete('code'); history.replaceState(null, '', u.pathname + u.search + u.hash); }
+    if (c != null && !LOGIN_CODE.test(c)) { localStorage.setItem(CODE_KEY, c.trim()); const el = $('#code'); if (el) el.value = c.trim(); u.searchParams.delete('code'); history.replaceState(null, '', u.pathname + u.search + u.hash); }
   } catch (e) {}
   const codeNow = () => { const el = $('#code'); return ((el && el.value) || '').trim(); };
   let ownerCheck = null;
