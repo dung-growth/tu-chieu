@@ -25,7 +25,7 @@ body.flow .hero .dd-a{display:none}
 @media (min-width:1160px){.fl-scene{width:100vw;margin-left:calc(50% - 50vw);margin-right:0}}
 .fl-scene{position:relative}
 .sc-chu{position:absolute;inset:0;pointer-events:none;z-index:3;color:#fff}
-.fl-stage.canh{height:calc(100svh - var(--tren,165px));min-height:560px;background:#16235a;color:#fff}
+.fl-stage.canh{height:calc(100svh - var(--tren,165px));min-height:430px;background:#16235a;color:#fff}
 .ts-troi,.ts-sao,.ts-co{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .fl-stage.canh::before{content:"";position:absolute;z-index:1;inset:auto 0 0;height:190px;background:linear-gradient(transparent,rgba(5,12,26,.62));pointer-events:none}
 .fl-scene.sc-day .fl-stage.canh::after{content:"";position:absolute;z-index:1;inset:0;background:radial-gradient(ellipse 620px 420px at 18% 22%,rgba(24,74,150,.62),transparent 72%);pointer-events:none}
@@ -59,3 +59,5 @@ body.flow .hero .dd-a{display:none}
 .sc-chu{position:relative;inset:auto;margin-top:-34px;padding:0 18px}
 .sc-ttl,.sc-duoi{position:static;width:auto;max-width:36em}.sc-duoi{margin-top:12px;display:flex;flex-direction:column}.sc-nut{margin:12px 0 0}.sc-cham{margin-top:8px}.sc-nut{order:3}
 }
+/* cửa sổ thấp trên máy tính: chữ gọn lại cho khỏi chạm nhau */
+@media (min-width:900px) and (max-height:700px){.sc-ttl{top:52px}.sc-ttl h2{font-size:38px;margin:3px 0 5px}.sc-ttl .fl-storyx{max-height:24vh}.sc-duoi{bottom:12px}.sc-top{padding-top:9px;padding-bottom:9px}}
