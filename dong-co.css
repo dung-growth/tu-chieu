@@ -17,3 +17,45 @@ body.flow .hero .form-card{max-width:800px;width:calc(100% - 32px);margin:40px a
 body.flow .hero .dd-a{display:none}
 @media(max-width:700px){.canh-chu{top:24px}}
 @media(max-height:640px) and (min-width:701px){.canh-chu{top:20px}body.flow .hero .canh h1{font-size:38px}.canh-mach{display:none}}
+
+/* ===== Màn Bạn: trời thật lúc sinh trên đồng cỏ (troi-sinh.js) ===== */
+.fl-hero:has(.fl-scene){margin-bottom:0}
+.fl-scene{margin:-6px -20px 0}
+@media (max-width:560px){.fl-scene{margin-left:-16px;margin-right:-16px}}
+@media (min-width:1160px){.fl-scene{width:100vw;margin-left:calc(50% - 50vw);margin-right:0}}
+.fl-scene{position:relative}
+.sc-chu{position:absolute;inset:0;pointer-events:none;z-index:3;color:#fff}
+.fl-stage.canh{height:calc(100svh - var(--tren,165px));min-height:560px;background:#16235a;color:#fff}
+.ts-troi,.ts-sao,.ts-co{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.fl-stage.canh::before{content:"";position:absolute;z-index:1;inset:auto 0 0;height:190px;background:linear-gradient(transparent,rgba(5,12,26,.62));pointer-events:none}
+.fl-scene.sc-day .fl-stage.canh::after{content:"";position:absolute;z-index:1;inset:0;background:radial-gradient(ellipse 620px 420px at 18% 22%,rgba(24,74,150,.62),transparent 72%);pointer-events:none}
+.sc-top{position:absolute;z-index:3;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 18px;font-size:12.5px;color:rgba(255,255,255,.85);pointer-events:none}
+.sc-top>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;letter-spacing:.04em}
+.sc-top .fl-sharebtn{pointer-events:auto}
+.sc-ttl{position:absolute;z-index:3;left:18px;top:58px;width:min(30em,calc(100% - 36px));padding:0;pointer-events:none;text-shadow:0 1px 10px rgba(5,8,28,.45)}
+.sc-ttl button,.sc-ttl .fl-storyx{pointer-events:auto}
+.sc-ttl .fl-k{font-size:13.5px;letter-spacing:.01em;text-transform:none;color:rgba(255,255,255,.85)}
+.sc-ttl h2{font:500 clamp(28px,4vw,50px)/1.14 Lora,Georgia,serif;letter-spacing:-.01em;margin:6px 0 8px;color:#fff}
+.sc-ttl .fl-nhu{margin:0 0 8px;font:italic 16px/1.5 Lora,Georgia,serif;color:rgba(255,255,255,.94)}
+.sc-ttl .fl-storyb{color:#FFE2B8;font-size:14px;padding:6px 0}
+.sc-ttl .fl-storyx{background:rgba(8,12,38,.86);border-radius:14px;padding:12px 14px;margin-top:6px;max-height:38vh;overflow:auto;text-shadow:none;-webkit-user-select:text;user-select:text}
+.sc-duoi{position:absolute;z-index:3;left:18px;right:18px;bottom:14px;max-width:34em;pointer-events:none;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+.sc-nut{display:flex;gap:8px;margin-bottom:8px}.sc-nut[hidden],.sc-nut [hidden]{display:none}
+.sc-nut button{pointer-events:auto;min-height:40px;padding:0 15px;border:1px solid rgba(255,255,255,.28);border-radius:99px;background:rgba(10,16,46,.62);color:#fff;font:600 13.5px Inter,system-ui,sans-serif;cursor:pointer}
+.sc-nut button[aria-pressed=true]{background:#FFC274;border-color:transparent;color:#24160A}
+.sc-cap,.sc-gone{margin:0;font-size:13.5px;line-height:1.5;color:rgba(255,255,255,.94)}.sc-gone{font-size:12.5px;color:rgba(255,255,255,.8)}.sc-cap:empty,.sc-gone:empty{display:none}
+.sc-pop{position:absolute;z-index:5;padding:10px 12px;border-radius:12px;background:rgba(10,14,40,.94);font-size:13.5px;line-height:1.5;color:#F6EEDC;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.sc-pop[hidden]{display:none}.sc-pop b{display:block;color:#FFC274;margin-bottom:3px}.sc-cham{margin:2px 0 0;font-size:12.5px;color:#FFE2B8}.sc-cham[hidden]{display:none}
+.sc-pop .fl-link.sc-more{display:block;margin-top:6px;color:#FFC274;font-size:13px}
+.fl-scene.sc-day .fl-storyb{color:#fff}
+.fl-scene.sc-day .sc-ttl,.fl-scene.sc-day .sc-top{text-shadow:0 1px 8px rgba(16,46,104,.75)}
+@media (min-width:900px){.sc-ttl,.sc-duoi{left:max(20px,calc(50vw - 560px))}.sc-top{padding:14px max(20px,calc(50vw - 560px))}.sc-ttl{top:74px}.sc-duoi{bottom:20px}}
+/* màn hẹp: trời ở trên để trống, chữ nằm dưới chân đồi cỏ */
+@media (max-width:899px){
+.fl-scene{background:#071318;padding-bottom:22px}
+.fl-stage.canh{height:clamp(340px,calc(100svh - var(--tren,211px) - 200px),640px);min-height:0}
+.fl-stage.canh::before{height:120px;background:linear-gradient(transparent,#071318)}
+.fl-scene.sc-day .fl-stage.canh::after{content:none}
+.sc-chu{position:relative;inset:auto;margin-top:-34px;padding:0 18px}
+.sc-ttl,.sc-duoi{position:static;width:auto;max-width:36em}.sc-duoi{margin-top:12px;display:flex;flex-direction:column}.sc-nut{margin:12px 0 0}.sc-cham{margin-top:8px}.sc-nut{order:3}
+}

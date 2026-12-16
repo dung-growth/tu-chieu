@@ -58,7 +58,7 @@
     else { cur = 'laso'; const S = SYS.find(x => x.tab === t && (!x.lab || x.lab === (document.querySelector('#labNav [aria-pressed=true]') || {}).dataset?.lab)); if (S) sys = S.k; }
     const navCur = cur === 'hop' ? 'laso' : cur;
     [nav, bottom].forEach(n => n.querySelectorAll('[data-sec]').forEach(b => b.setAttribute('aria-current', b.dataset.sec === navCur ? 'page' : 'false')));
-    document.body.dataset.sec = cur; moveInd(); if (cur !== 'ban') document.body.classList.remove('in-scene'); if (SC && cur === 'ban') requestAnimationFrame(() => SC && SC.tick());
+    document.body.dataset.sec = cur; moveInd();
     pick.hidden = cur !== 'laso' && cur !== 'hop';
     pick.querySelectorAll('[data-sys]').forEach(b => b.setAttribute('aria-pressed', cur === 'laso' && b.dataset.sys === sys));
     pick.querySelector('[data-hop]').setAttribute('aria-pressed', cur === 'hop');
@@ -168,24 +168,8 @@
     const K = CARD.build(R), i = R.input, by = Object.fromEntries(K.votes.map(v => [v.k, v]));
     let S = null; try { S = typeof STORY !== 'undefined' ? STORY.build(R, K) : null; } catch (e) { console.error(e); }
     const [y, mo, d] = i.date.split('-');
-    // bốn tia: trên Bát tự, phải Chiêm tinh, dưới Tử vi, trái Thần số; tia đồng ý thì rõ, nói khác thì mờ
-    const ray = (v, dPath) => v ? `<path d="${dPath}" fill="${K.RAY[v.el]}" opacity="${v.agree || !K.main ? 1 : .42}"/>` : '';
-    const rays = ray(by.bz, 'M100 10 102.5 92 100 100 97.5 92Z') + ray(by.as, 'M190 100 108 102.5 100 100 108 97.5Z') + ray(by.tv, 'M100 190 97.5 108 100 100 102.5 108Z')
-      + `<path d="M10 100 92 97.5 100 100 92 102.5Z" fill="#f1dca8" opacity=".55"/>`;
-    const stars = [[14, 22, 2, .8], [31, 14, 1.5, .5], [70, 20, 2, .7], [84, 36, 1.5, .5], [9, 46, 1.5, .4], [58, 10, 1.5, .6], [42, 30, 1.2, .35]]
-      .map(([x, yy, r, o]) => `<span class="fl-star" style="left:${x}%;top:${yy}%;width:${r}px;height:${r}px;--o:${o};animation-delay:${(x * 7 % 30) / 10}s"></span>`).join('');
-    const moonSvg = K.moon ? `<svg width="26" height="26" viewBox="-23 -23 46 46" role="img" aria-label="${K.moon.name}, ngày ${K.lunarDay} âm"><circle r="18" fill="#fff" opacity=".1"/>${K.moon.dark ? '' : `<path d="${K.moon.path}" fill="#F6EEDC"/>`}</svg>` : '';
-    const [g0, g1, g2] = K.sky.g, tint = K.main ? K.INK[K.main] : '#5a6aa0';
     const SHAREBTN = typeof SHARE !== 'undefined' ? '<button type="button" class="fl-sharebtn" id="flShare" aria-label="Tạo ảnh story"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M12 3v13"/><path d="m7 8 5-5 5 5"/></svg></button>' : '';
-    if (sceneOk(R)) hero.innerHTML = sceneHtml(R, K, S, SHAREBTN, `${K.timeKnown ? esc(i.time) + ' · ' : ''}${d}.${mo}.${y}`);
-    else hero.innerHTML = `<div class="fl-card${S ? ' has-sil' : ''}" style="--g0:${g0};--g1:${g1};--g2:${g2};--tint:${tint}">
-        <div class="fl-sky"><div class="fl-grain"></div>${stars}${S ? `<img class="fl-sil" src="${S.sil.replace('/bong/', '/bong-rong/')}" alt="" width="1440" height="720" decoding="async">` : ''}</div>
-        <div class="fl-ctop"><span>${K.timeKnown ? esc(i.time) + ' · ' : ''}${d}.${mo}.${y}</span><span class="fl-ctop-r">${moonSvg}${typeof SHARE !== 'undefined' ? '<button type="button" class="fl-sharebtn" id="flShare" aria-label="Tạo ảnh story"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M12 3v13"/><path d="m7 8 5-5 5 5"/></svg></button>' : ''}</span></div>
-        <svg class="fl-mark" width="200" height="200" viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="flh"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
-          <circle cx="100" cy="100" r="62" fill="none" stroke="#fff" stroke-opacity=".14"/><circle class="fl-ring" cx="100" cy="100" r="62" fill="none" stroke="#fff" stroke-width="1.5"/><circle class="fl-halo" cx="100" cy="100" r="30" fill="url(#flh)"/><g class="fl-rays">${rays}</g><circle cx="100" cy="100" r="3.5" fill="#fff"/></svg>
-        <div class="fl-ct">${S ? `<span class="fl-k">${esc(i.name)} · ${esc(K.title)}</span><h2>${S.lines.map(x => `<span style="white-space:nowrap">${esc(x)}</span>`).join(' ')}</h2><p class="fl-nhu">${esc(S.nhu)}</p><button type="button" class="fl-link fl-storyb" aria-expanded="false">Câu chuyện lúc bạn sinh ›</button><div class="fl-storyx" hidden><p class="fl-story">${esc(S.story)}</p><p>${esc(S.trait)}</p></div>`
-          : `<span class="fl-k">${esc(i.name)}</span><h2>${esc(K.title)}</h2><p>${esc(K.body)}</p>`}</div>
-      </div>`;
+    hero.innerHTML = sceneHtml(R, K, S, SHAREBTN, `${K.timeKnown ? esc(i.time) + ' · ' : ''}${d}.${mo}.${y}`);
     const tv = R.tuvi, menh = tv && tv.palaces.find(p => p.name === 'Mệnh'), pts = R.astro.points, known = i.timeMode !== 'unknown';
     const four = [
       ['bz', 'Bát tự', `Nhật chủ ${R.bazi.dayMaster} ${R.bazi.dayMasterHanh}, ${R.bazi.strength.level.toLowerCase()}`, by.bz],
@@ -203,29 +187,33 @@
       sb.innerHTML = t; sb.disabled = false; };
   }
 
-  /* ---------- Bầu trời thật lúc sinh, trải kín màn: cuộn xuống thì trời hạ dần về chân trời, hình người trồi lên ----------
-     Sao và hành tinh tính bằng astronomy-engine theo giờ, nơi sinh. Không rõ giờ sinh thì dùng thẻ cũ. */
+  /* ---------- Bầu trời thật lúc sinh, trên đồng cỏ có Mèo (troi-sinh.js vẽ trời, dong-co.js lo Mèo) ----------
+     Sao và hành tinh tính bằng astronomy-engine theo giờ, nơi sinh. Không rõ giờ sinh thì dùng đồng cỏ chung như đầu trang. */
   const PNAME = { Moon: 'Mặt Trăng', Mercury: 'Sao Thủy', Venus: 'Sao Kim', Mars: 'Sao Hỏa', Jupiter: 'Sao Mộc', Saturn: 'Sao Thổ' };
   const PKW = { Moon: 'cảm xúc và nhu cầu được an tâm', Mercury: 'suy nghĩ và lời nói', Venus: 'tình cảm, cái đẹp và tiền bạc', Mars: 'hành động và sự hăng hái', Jupiter: 'mở rộng và cơ hội', Saturn: 'kỷ luật và trách nhiệm' };
   const HAREA = ['', 'bản thân và cách người khác nhìn bạn', 'tiền bạc và những thứ bạn giữ', 'lời nói, học hành và anh chị em', 'nhà cửa và gia đình', 'vui chơi, sáng tạo và chuyện yêu', 'việc hằng ngày và sức khỏe', 'vợ chồng và người cùng làm', 'tiền chung và những thay đổi sâu', 'đi xa, học cao và niềm tin', 'việc làm và chỗ đứng ngoài xã hội', 'bạn bè, nhóm và điều bạn mong', 'phần riêng tư và lúc nghỉ ngơi'];
   const sceneOk = R => R && R.input && R.input.timeMode !== 'unknown' && R.input.time && typeof Astronomy !== 'undefined' && typeof SKY !== 'undefined' && typeof SKYV !== 'undefined' && isFinite(R.input.lat) && isFinite(R.input.lon);
   function sceneHtml(R, K, S, shareBtn, when) {
-    const i = R.input;
-    return `<section class="fl-scene" aria-label="Bầu trời lúc bạn sinh"><div class="fl-stage">
-      <canvas class="sc-cv" aria-hidden="true"></canvas>
-      <div class="sc-top"><span>${when}${i.place ? ' · ' + esc(String(i.place).split(/[,(]/)[0].trim()) : ''}</span>${shareBtn}</div>
-      <div class="sc-txt"><p class="sc-cap"></p><p class="sc-gone"></p></div><p class="sc-tap">Chạm chấm cam để xem nghĩa</p>
+    const i = R.input, ok = sceneOk(R);
+    return `<section class="fl-scene" aria-label="Bầu trời lúc bạn sinh"><div class="fl-stage canh">
+      <div class="sc-top"><span>${when}${ok && i.place ? ' · ' + esc(String(i.place).split(/[,(]/)[0].trim()) : ''}</span>${shareBtn}</div>
       <div class="sc-pop" role="dialog" hidden></div>
-      ${S ? `<div class="sc-sil"><img src="${S.sil.replace('/bong/', '/bong-rong/')}" alt="" width="1440" height="720" decoding="async"></div>` : ''}
+    </div>
+    <div class="sc-chu">
       <div class="sc-ttl fl-ct">${S ? `<span class="fl-k">${esc(i.name)} · ${esc(K.title)}</span><h2>${S.lines.map(x => `<span style="white-space:nowrap">${esc(x)}</span>`).join(' ')}</h2><p class="fl-nhu">${esc(S.nhu)}</p><button type="button" class="fl-link fl-storyb" aria-expanded="false">Câu chuyện lúc bạn sinh ›</button><div class="fl-storyx" hidden><p class="fl-story">${esc(S.story)}</p><p>${esc(S.trait)}</p></div>`
-        : `<span class="fl-k">${esc(i.name)}</span><h2>${esc(K.title)}</h2><p>${esc(K.body)}</p>`}
-        <p class="sc-note">Vẽ theo giờ sinh bạn nhập. Lệch một tiếng là trời lệch khá nhiều.</p></div>
-      <div class="sc-hint">Kéo xuống</div>
+        : `<span class="fl-k">${esc(i.name)}</span><h2>${esc(K.title)}</h2><p>${esc(K.body)}</p>`}</div>
+      <div class="sc-duoi"><div class="sc-nut" hidden><button type="button" class="sc-len" aria-pressed="false" hidden>Nhìn lên cao</button><button type="button" class="sc-noi" aria-pressed="false" hidden>Nối chòm sao</button></div>
+        <p class="sc-cap">${ok ? '' : 'Thêm giờ sinh thì trời ở đây sẽ vẽ đúng lúc bạn sinh.'}</p><p class="sc-gone"></p><p class="sc-cham" hidden>Chạm vào hành tinh hay Mặt Trăng để xem nghĩa.</p></div>
     </div></section>`;
   }
   var SC = null;
+  /* cảnh cao vừa khít phần màn hình còn lại dưới thanh tên */
+  function doCao() { const s = hero.querySelector('.fl-stage'); if (s && s.offsetParent) s.style.setProperty('--tren', Math.round(s.getBoundingClientRect().top + scrollY) + 'px'); }
+  addEventListener('resize', doCao);
   function sceneStart(R) {
     const root = hero.querySelector('.fl-scene'); if (!root) return;
+    const stage = root.querySelector('.fl-stage'); if (SC) SC.stop(); SC = null; doCao();
+    if (!sceneOk(R) || typeof TROISINH === 'undefined') { if (window.CANH) SC = CANH(stage, { back: true }); return; }
     const i = R.input, D = Math.PI / 180;
     const [y, mo, d] = i.date.split('-').map(Number), [h, mi] = i.time.split(':').map(Number);
     const date = new Date(Date.UTC(y, mo - 1, d, h, mi) - (+i.tz || 7) * 3600e3), lat = +i.lat, lon = +i.lon;
@@ -235,8 +223,6 @@
     const houses = Object.fromEntries((R.astro.points || []).map(p => [p.key, p.house]));
     const up = [], hidden = [];
     Object.keys(PNAME).forEach(b => { const p = hz(b); if (p.altitude > 0) up.push({ b, alt: p.altitude, az: p.azimuth }); else hidden.push(b); });
-    const stars = SKY.stars.filter(s => s[2] < 5.2).map(([ra, dec, m]) => { const [alt, az] = SKYV.altaz(ra, dec, lat, lst); return { alt, az, m }; }).filter(s => s.alt > -8);
-    const lines = SKY.west.map(l => l.map(([ra, dec]) => { const [alt, az] = SKYV.altaz(ra, dec, lat, lst); return { alt, az }; }));
     // câu mô tả: tính từ số liệu, không để AI viết
     const dir = az => ['Bắc', 'Đông Bắc', 'Đông', 'Đông Nam', 'Nam', 'Tây Nam', 'Tây', 'Tây Bắc'][Math.round(az / 45) % 8];
     const hi = a => a > 60 ? 'gần đỉnh đầu' : a > 30 ? 'trên cao' : 'thấp';
@@ -250,71 +236,20 @@
     hidden.forEach(b => { let rise = null, set = null; try { rise = Astronomy.SearchRiseSet(b, obs, +1, date, 1); set = Astronomy.SearchRiseSet(b, obs, -1, new Date(date.getTime() - 864e5), 1); } catch (e) {}
       if (rise && rise.date - date < 6 * 36e5) gr.push(PNAME[b]); else if (set && set.date < date) gs.push(PNAME[b]); });
     root.querySelector('.sc-gone').textContent = [gs.length ? gs.join(', ') + ' đã lặn' : '', gr.length ? gr.join(', ') + ' chưa mọc' : ''].filter(Boolean).join(' · ');
-    if (!up.length) root.querySelector('.sc-tap').remove();
-    const cv = root.querySelector('.sc-cv'), ctx = cv.getContext('2d'), sil = root.querySelector('.sc-sil'), pop = root.querySelector('.sc-pop');
-    const vec = (alt, az) => [Math.cos(alt * D) * Math.sin(az * D), Math.cos(alt * D) * Math.cos(az * D), Math.sin(alt * D)];
-    const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-    const focus = sun.altitude > 0 ? { az: sun.azimuth } : (up.slice().sort((a, b) => b.alt - a.alt)[0] || { az: (sun.azimuth + 180) % 360 }), AZ0 = focus.az, hits = [];
-    // màu trời theo độ cao Mặt Trời: đêm, chạng vạng / rạng đông, ban ngày
-    const sa = sun.altitude, mode = sa < -12 ? 'dem' : sa < -4 ? 'toi' : sa < 2 ? 'rang' : 'ngay';
-    const SKYC = { dem: ['#05081c', '#121a3d', '#2a2f5c'], toi: ['#0a1236', '#25306a', '#5a4a7e'], rang: ['#1d3270', '#6a6fa8', '#e7a27a'], ngay: ['#2f6fc4', '#5f9be0', '#a9d1f2'] }[mode];
-    const starA = { dem: 1, toi: .55, rang: .18, ngay: 0 }[mode];
-    root.classList.toggle('sc-day', mode === 'ngay' || mode === 'rang');
-    const [gTop, gMid, gBot] = SKYC;
-    function draw(p) {
-      const W = cv.clientWidth, H = cv.clientHeight, dpr = Math.min(2, devicePixelRatio || 1); if (!W || !H) return;
-      if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, gTop); g.addColorStop(.6, gMid); g.addColorStop(1, gBot); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-      const alt0 = 62 - 42 * p, az0 = AZ0 - 12 + 12 * p;
-      const f = vec(alt0, az0), r = [f[1], -f[0], 0], rl = Math.hypot(r[0], r[1]) || 1; r[0] /= rl; r[1] /= rl;
-      const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
-      const fov = W > 800 ? 100 : 115, K2 = Math.max(W, H * .75) / (2 * Math.tan(fov * D / 4));
-      const P = (alt, az) => { const v = vec(alt, az), dd = dot(v, f); if (dd < -0.2) return null; return [W / 2 + dot(v, r) / (1 + dd) * K2, H * .62 - dot(v, u) / (1 + dd) * K2]; };
-      ctx.font = '600 12px Inter, system-ui, sans-serif';
-      const labs = [];
-      const labAt = (x, y, txt) => { const w = ctx.measureText(txt).width; let lx = x + 9, ly = y + 4; for (let k = 0; k < 4 && labs.some(r => lx < r[0] + r[2] && lx + w > r[0] && Math.abs(ly - r[1]) < 14); k++) { if (k === 0) { lx = x - 9 - w; } else { ly += 15; lx = x + 9; } } labs.push([lx, ly, w]); return [lx, ly]; };
-      if (starA > 0) { ctx.strokeStyle = `rgba(200,215,255,${(.22 * starA).toFixed(3)})`; ctx.lineWidth = .8; ctx.beginPath();
-      lines.forEach(l => { let pen = false; l.forEach(pt => { const q = pt.alt > -2 && P(pt.alt, pt.az); if (!q) { pen = false; return; } pen ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); pen = true; }); }); ctx.stroke(); }
-      if (starA > 0) stars.forEach(s => { const q = P(s.alt, s.az); if (!q || q[0] < -5 || q[0] > W + 5 || q[1] < -5 || q[1] > H + 5) return; const rr = Math.max(.5, 2.3 - s.m * .38);
-        if (s.m < 1.6) { const gg = ctx.createRadialGradient(q[0], q[1], 0, q[0], q[1], rr * 6); gg.addColorStop(0, 'rgba(255,255,255,.45)'); gg.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(q[0], q[1], rr * 6, 0, 7); ctx.fill(); }
-        ctx.fillStyle = `rgba(255,255,255,${(Math.min(1, 1.15 - s.m * .13) * starA).toFixed(3)})`; ctx.beginPath(); ctx.arc(q[0], q[1], rr, 0, 7); ctx.fill(); });
-      // Mặt Trời khi đã mọc
-      if (sun.altitude > -1) { const q = P(sun.altitude, sun.azimuth); if (q) { const gg = ctx.createRadialGradient(q[0], q[1], 0, q[0], q[1], 90); gg.addColorStop(0, 'rgba(255,250,230,1)'); gg.addColorStop(.12, 'rgba(255,240,200,.95)'); gg.addColorStop(.35, 'rgba(255,220,170,.35)'); gg.addColorStop(1, 'rgba(255,220,170,0)'); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(q[0], q[1], 90, 0, 7); ctx.fill();
-        ctx.font = '600 12px Inter, system-ui, sans-serif'; const [lx, ly] = labAt(q[0] + 7, q[1], 'Mặt Trời'); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(20,40,90,.6)'; ctx.strokeText('Mặt Trời', lx, ly); ctx.fillStyle = '#fff'; ctx.fillText('Mặt Trời', lx, ly); } }
-      ctx.font = '600 12px Inter, system-ui, sans-serif'; hits.length = 0;
-      ctx.globalAlpha = mode === 'ngay' ? .75 : 1;
-      up.forEach(x => { const q = P(x.alt, x.az); if (!q) return; hits.push({ b: x.b, x: q[0], y: q[1] });
-        const moon = x.b === 'Moon', c = moon ? '246,238,220' : '240,128,90';
-        const gg = ctx.createRadialGradient(q[0], q[1], 0, q[0], q[1], moon ? 22 : 16); gg.addColorStop(0, `rgba(${c},.6)`); gg.addColorStop(1, `rgba(${c},0)`); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(q[0], q[1], moon ? 22 : 16, 0, 7); ctx.fill();
-        ctx.fillStyle = `rgb(${c})`; ctx.beginPath(); ctx.arc(q[0], q[1], moon ? 6 : 3.6, 0, 7); ctx.fill();
-        const [lx, ly] = labAt(q[0], q[1], PNAME[x.b]); ctx.lineWidth = 3; ctx.strokeStyle = '#05081c'; ctx.strokeText(PNAME[x.b], lx, ly); ctx.fillStyle = '#F6EEDC'; ctx.fillText(PNAME[x.b], lx, ly); });
-      ctx.globalAlpha = 1;
-      const hq = mode === 'dem' || mode === 'toi' ? P(0, az0) : null; if (hq) { const top = Math.min(hq[1], H) - 160, gl = ctx.createLinearGradient(0, top, 0, top + 160); gl.addColorStop(0, 'rgba(90,106,160,0)'); gl.addColorStop(1, 'rgba(90,106,160,.32)'); ctx.fillStyle = gl; ctx.fillRect(0, top, W, H - top); }
-    }
-    function tick() {
-      const rc = root.getBoundingClientRect(), stage = root.firstElementChild, total = Math.max(1, root.offsetHeight - stage.offsetHeight), top0 = parseFloat(getComputedStyle(stage).top) || 0;
-      const p = Math.min(1, Math.max(0, (top0 - rc.top) / total));
-      draw(p);
-      const e = 1 - Math.pow(1 - Math.min(1, p / .85), 3);
-      if (sil) sil.style.transform = `translateY(${((1 - e) * 100).toFixed(2)}%)`;
-      root.style.setProperty('--p', p.toFixed(3));
-      document.body.classList.toggle('in-scene', rc.top <= top0 + 1 && p < .98);
-      root.classList.toggle('s1', p > .1); root.classList.toggle('s2', p > .2 && p < .78); root.classList.toggle('s3', p > .78); root.classList.toggle('s0', p < .04);
-      if (p >= .78) pop.hidden = true;
-    }
-    cv.addEventListener('click', e => { const rc = cv.getBoundingClientRect(), x = e.clientX - rc.left, yy = e.clientY - rc.top, hh = hits.find(t => Math.hypot(t.x - x, t.y - yy) < 28);
-      if (!hh) { pop.hidden = true; return; } root.classList.add('tapped'); const hs = houses[hh.b];
+    const pop = root.querySelector('.sc-pop'), m = up.find(x => x.b === 'Moon'); let phase = 0; try { phase = Astronomy.Illumination('Moon', date).phase_fraction; } catch (e) {}
+    const T = TROISINH(stage, { sun, up, lat, lst, names: PNAME, moon: m && { alt: m.alt, az: m.az, phase }, onMove: h => { pop.hidden = true; root.querySelector('.sc-cham').hidden = !h.length; }, onPlanet: hh => {
+      if (!hh) { pop.hidden = true; return; } const hs = houses[hh.b], rc = stage.getBoundingClientRect();
       pop.innerHTML = `<b>${PNAME[hh.b]}${hs ? ` · nhà ${hs} trong lá số của bạn` : ''}</b>${hh.b === 'Moon' ? 'Mặt Trăng' : 'Sao'} của ${PKW[hh.b]}${hs ? `, nằm ở mảng ${HAREA[hs]}` : ''}. <button type="button" class="fl-link sc-more">Xem trong lá số chiêm tinh ›</button>`;
-      pop.hidden = false; const pw = Math.min(260, rc.width - 20), below = hh.y + 20 + 130 < rc.height;
-      pop.style.width = pw + 'px'; pop.style.left = Math.min(rc.width - pw - 10, Math.max(10, hh.x - 40)) + 'px'; pop.style.top = (below ? hh.y + 20 : Math.max(10, hh.y - 150)) + 'px';
-      pop.querySelector('.sc-more').onclick = () => open('laso', 'as'); });
-    SC = { tick };
-    tick();
+      pop.hidden = false; const pw = Math.min(260, rc.width - 20), below = hh.y + hh.r + 140 < rc.height;
+      pop.style.width = pw + 'px'; pop.style.left = Math.min(rc.width - pw - 10, Math.max(10, hh.x - 40)) + 'px'; pop.style.top = (below ? hh.y + Math.min(hh.r, 60) : Math.max(10, hh.y - hh.r - 130)) + 'px';
+      pop.querySelector('.sc-more').onclick = () => open('laso', 'as'); } });
+    root.classList.toggle('sc-day', T.day);
+    const nut = root.querySelector('.sc-nut'), len = nut.querySelector('.sc-len'), noi = nut.querySelector('.sc-noi'), bat = (x, on, a, b) => { x.setAttribute('aria-pressed', on); x.textContent = on ? b : a; };
+    len.hidden = !T.high; noi.hidden = !T.night; nut.hidden = len.hidden && noi.hidden;
+    len.onclick = () => { const on = len.getAttribute('aria-pressed') !== 'true'; bat(len, on, 'Nhìn lên cao', 'Nhìn xuống'); T.up(on); };
+    noi.onclick = () => { const on = noi.getAttribute('aria-pressed') !== 'true'; bat(noi, on, 'Nối chòm sao', 'Bỏ nối'); T.lines(on); };
+    SC = T;
   }
-  { let raf = 0; const run = () => { raf = 0; if (SC && !hero.hidden) SC.tick(); };
-    addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(run); }, { passive: true }); addEventListener('resize', () => { if (!raf) raf = requestAnimationFrame(run); });
-    document.addEventListener('tc:skin', () => setTimeout(run, 50)); }
 
   /* ---------- Hôm nay của bạn: tính bằng công thức (today.js), chọn được ngày khác ---------- */
   function localYmd(dt) { return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`; }
