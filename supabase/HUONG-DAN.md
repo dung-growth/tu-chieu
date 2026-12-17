@@ -116,3 +116,11 @@ select buoc, sum(n) tong, sum(n) filter (where may = 'dt') dien_thoai, sum(n) fi
 from public.buoc_dem where ngay > current_date - 14 group by buoc order by tong desc;
 ```
 mo mở trang · lap lập lá số · bon đọc tới bốn câu · doc đọc xong luận giải · dn đăng nhập · chuong mở chương · hoi hỏi · homnay mở Hôm nay · ke kể nghe · cham chấm điểm ngày · story tạo ảnh story · nhac bấm nhắc mỗi ngày · lai1 quay lại ngày hôm sau · lai7 sau 2 đến 7 ngày · lai30 sau 8 đến 30 ngày.
+
+Người đã đăng nhập và tự đồng ý (không có câu hỏi hay lời kể):
+
+```sql
+-- từng người: dùng mấy ngày, tới những bước nào
+select u.email, count(distinct b.ngay) so_ngay, min(b.ngay) ngay_dau, max(b.ngay) ngay_cuoi, string_agg(distinct b.buoc, ', ') cac_buoc
+from public.buoc_nguoi b join auth.users u on u.id = b.user_id group by u.email order by ngay_cuoi desc;
+```

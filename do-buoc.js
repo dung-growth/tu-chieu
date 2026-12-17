@@ -1,5 +1,6 @@
 /* Tứ Chiếu: đếm xem người dùng đi tới bước nào (lập lá số, đọc, đăng nhập, mở chương, quay lại...).
-   Chỉ gửi TÊN BƯỚC và loại máy (điện thoại / máy tính). Không gửi tên, ngày sinh, tài khoản, câu hỏi hay mã nhận diện nào.
+   Chỉ gửi TÊN BƯỚC và loại máy (điện thoại / máy tính). Không gửi tên, ngày sinh, câu hỏi hay lời kể.
+   Ai đã đăng nhập VÀ tự đồng ý (mục Tài khoản) thì gửi kèm phiên đăng nhập, máy chủ ghi tài khoản đó tới bước nào. Còn lại là ẩn danh.
    Mỗi trình duyệt báo tối đa một lần mỗi ngày cho mỗi bước. Sổ đã báo chỉ nằm trên máy người dùng.
    Không đếm: máy của chủ trang (mở trang với ?khongdem=1 một lần, hoặc đang dùng mã chủ trang), bản xem thử, trình duyệt tự động. */
 (() => {
@@ -14,9 +15,10 @@
   const nay = () => { const d = new Date(Date.now() + 7 * 36e5); return d.toISOString().slice(0, 10); };
   const may = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900 ? 'dt' : 'mt';
   let cho = [];
-  function gui(b) {
+  async function gui(b) {
     const A = window.TCAUTH, c = A && A.cfg; if (!c || !c.supabaseUrl) { cho.push(b); return; }
-    fetch(c.supabaseUrl + '/rest/v1/rpc/dem', { method: 'POST', keepalive: true, headers: { apikey: c.supabaseAnon, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_buoc: b, p_may: may }) }).catch(() => {});
+    const t = A.theo && A.theo() ? await A.token() : ''; // chỉ kèm phiên đăng nhập khi người dùng đã tự đồng ý
+    fetch(c.supabaseUrl + '/rest/v1/rpc/dem', { method: 'POST', keepalive: true, headers: { apikey: c.supabaseAnon, 'Content-Type': 'application/json', ...(t ? { Authorization: 'Bearer ' + t } : {}) }, body: JSON.stringify({ p_buoc: b, p_may: may }) }).catch(() => {});
   }
   function dem(b) {
     const s = doc(); if (s.tat || (window.TCPTS && TCPTS.owner)) return;
@@ -24,7 +26,7 @@
     s.da.push(b); if (!s.dau) s.dau = n; if (!ghi(s)) return; // không ghi được sổ thì thôi, kẻo đếm trùng
     gui(b);
   }
-  document.addEventListener('tc:auth', e => { if (e.detail && e.detail.ready) setTimeout(() => { const q = cho; cho = []; if (!(window.TCPTS && TCPTS.owner)) q.forEach(gui); }, 1500); else if (e.detail && e.detail.in) dem('dn'); });
+  document.addEventListener('tc:auth', e => { if (e.detail && e.detail.ready) setTimeout(() => { const q = cho; cho = []; if (!(window.TCPTS && TCPTS.owner)) q.forEach(gui); }, 2500); else if (e.detail && e.detail.in) setTimeout(() => dem('dn'), 4000); });
   // mở trang, và quay lại sau ngày đầu
   dem('mo');
   { const s = doc(); if (s.dau) { const d = Math.round((Date.parse(nay()) - Date.parse(s.dau)) / 864e5); if (d === 1) dem('lai1'); else if (d > 1 && d <= 7) dem('lai7'); else if (d > 7 && d <= 30) dem('lai30'); } }

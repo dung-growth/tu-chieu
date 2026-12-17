@@ -326,7 +326,7 @@ grant select, insert, update, delete on public.push_subs to service_role; -- má
 
 -- ============================================================
 -- ĐẾM TỪNG BƯỚC (17/12/2026). Chỉ là con số cộng dồn theo ngày: không tên, không tài khoản, không địa chỉ mạng, không ngày sinh.
--- Mỗi trình duyệt tự báo tối đa một lần mỗi ngày cho mỗi bước (do-buoc.js). Không nối được các bước của cùng một người với nhau.
+-- Mỗi trình duyệt tự báo tối đa một lần mỗi ngày cho mỗi bước (do-buoc.js). Bảng buoc_dem không nối được các bước của cùng một người.
 -- ============================================================
 create table if not exists public.buoc_dem (
   ngay date not null,
@@ -337,12 +337,35 @@ create table if not exists public.buoc_dem (
 );
 alter table public.buoc_dem enable row level security;
 revoke all on public.buoc_dem from anon, authenticated;
+-- Người đã đăng nhập và TỰ ĐÁNH DẤU đồng ý (profiles.track_ok) thì ghi thêm: tài khoản nào, ngày nào, tới bước nào. Không ghi câu hỏi hay lời kể.
+-- Tắt đồng ý thì trình duyệt xóa hết dòng cũ; xóa tài khoản thì tự xóa theo; quá 180 ngày thì tự xóa.
+alter table public.profiles add column if not exists track_ok boolean;
+alter table public.profiles add column if not exists track_at timestamptz;
+create table if not exists public.buoc_nguoi (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  ngay date not null,
+  buoc text not null,
+  may text not null,
+  primary key (user_id, ngay, buoc)
+);
+create index if not exists buoc_nguoi_ngay on public.buoc_nguoi (ngay);
+alter table public.buoc_nguoi enable row level security;
+revoke all on public.buoc_nguoi from anon, authenticated;
+drop policy if exists "buoc_nguoi_xem" on public.buoc_nguoi;
+create policy "buoc_nguoi_xem" on public.buoc_nguoi for select to authenticated using (auth.uid() = user_id);
+drop policy if exists "buoc_nguoi_xoa" on public.buoc_nguoi;
+create policy "buoc_nguoi_xoa" on public.buoc_nguoi for delete to authenticated using (auth.uid() = user_id);
+grant select, delete on public.buoc_nguoi to authenticated;
 create or replace function public.dem(p_buoc text, p_may text) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   if p_may not in ('dt', 'mt') or p_buoc not in ('mo', 'lap', 'bon', 'doc', 'dn', 'chuong', 'hoi', 'homnay', 'ke', 'cham', 'story', 'nhac', 'lai1', 'lai7', 'lai30') then return; end if;
   insert into public.buoc_dem as b (ngay, buoc, may, n) values ((now() at time zone 'Asia/Ho_Chi_Minh')::date, p_buoc, p_may, 1)
   on conflict (ngay, buoc, may) do update set n = b.n + 1;
+  if auth.uid() is not null and exists (select 1 from public.profiles p where p.id = auth.uid() and p.track_ok) then
+    insert into public.buoc_nguoi (user_id, ngay, buoc, may) values (auth.uid(), (now() at time zone 'Asia/Ho_Chi_Minh')::date, p_buoc, p_may) on conflict do nothing;
+    delete from public.buoc_nguoi where ngay < current_date - 180;
+  end if;
 end $$;
 revoke all on function public.dem(text, text) from public;
 grant execute on function public.dem(text, text) to anon, authenticated;

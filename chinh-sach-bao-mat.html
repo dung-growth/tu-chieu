@@ -58,6 +58,7 @@ footer{border-top:1px solid var(--line);margin-top:56px;padding:22px 0 40px;colo
 <tr><td>Đăng nhập, đọc tóm tắt hoặc mở chương</td><td>Bài tóm tắt và các chương AI đã viết cho lá số của bạn</td><td>Để bạn đọc lại trên máy khác mà không phải chờ viết lại hay tốn điểm. Xóa cùng tài khoản. Lưu ở Supabase.</td></tr>
 <tr><td>Bạn bấm "Nhắc tôi mỗi ngày"</td><td>Địa chỉ nhận thông báo do trình duyệt cấp, giao diện bạn đang dùng, các câu nhắc "Hôm nay" của 14 ngày tới (tính từ lá số trên máy bạn)</td><td>Gửi thông báo sáng và tối. Không kèm tên hay ngày giờ sinh. Bấm "Tắt" hoặc chặn thông báo là xóa. Lưu ở Supabase; thông báo đi qua dịch vụ đẩy của trình duyệt (Google, Apple, Mozilla).</td></tr>
 <tr><td>Mọi người mở trang</td><td>Tên bước bạn đi tới (ví dụ: lập lá số, đọc luận giải, quay lại hôm sau) và bạn dùng điện thoại hay máy tính. Không kèm tên, ngày sinh, tài khoản hay câu bạn viết.</td><td>Cộng dồn thành một con số mỗi ngày, để biết chỗ nào khó dùng mà sửa. Không biết được ai đã làm gì. Lưu ở Supabase. Trình duyệt của bạn tự nhớ hôm nay đã báo bước nào, để không đếm trùng.</td></tr>
+<tr><td>Đăng nhập và bạn tự đánh dấu "Cho Tứ Chiếu xem bạn dùng tới bước nào"</td><td>Tài khoản của bạn đã tới những bước nào, vào ngày nào, bằng điện thoại hay máy tính. Không gồm câu hỏi, lời kể.</td><td>Để Tứ Chiếu biết chỗ nào khó dùng mà sửa, và hỏi lại bạn khi cần. Người làm Tứ Chiếu xem cùng email và lá số đã lưu trong tài khoản. Lưu ở Supabase.</td></tr>
 <tr><td>Xem trang</td><td>Số liệu truy cập gộp (trang nào được xem, loại thiết bị, quốc gia)</td><td>Đếm lượt xem bằng Vercel Web Analytics, không dùng cookie, không gửi ngày giờ sinh.</td></tr>
 </tbody></table>
 <p>Tứ Chiếu chỉ dùng dữ liệu cho đúng các mục đích trên: lập lá số, viết bài đọc theo yêu cầu của bạn, giữ tài khoản, chống lạm dụng. Không dùng để quảng cáo, không bán, không chia sẻ cho ai ngoài các bên ở mục 4.</p>
@@ -82,12 +83,13 @@ footer{border-top:1px solid var(--line);margin-top:56px;padding:22px 0 40px;colo
 <li>Dữ liệu trên trình duyệt: tới khi bạn xóa trong trang hoặc xóa dữ liệu trình duyệt.</li>
 <li>Câu hỏi, câu trả lời, lời kể đã lưu (khi bạn đồng ý): tới khi bạn xóa từng mục, bấm "Xóa hết", tắt đồng bộ lời kể, hoặc xóa tài khoản.</li>
 <li>Câu hỏi, lời kể khi bạn không đồng ý lưu: không lưu.</li>
+<li>Những bước tài khoản đã đi qua (khi bạn đồng ý): tối đa 180 ngày, hoặc tới khi bạn tắt hay xóa tài khoản.</li>
 </ul>
 
 <h2>6. Quyền của bạn</h2>
 <p>Bạn có quyền được biết, xem, sửa, xóa dữ liệu của mình, rút lại sự đồng ý, yêu cầu hạn chế hoặc phản đối việc xử lý, và khiếu nại.</p>
 <ul>
-<li><b>Tự làm ngay trong trang:</b> bấm ảnh đại diện → Tài khoản để xem, xóa từng lá số; mở "Những lần đã hỏi" để xem, xóa từng câu hoặc xóa hết; bật tắt việc lưu câu hỏi và đồng bộ lời kể; xóa tài khoản (xóa luôn mọi dữ liệu đã lưu). Mục "Những ngày đã kể" có nút xóa lời kể.</li>
+<li><b>Tự làm ngay trong trang:</b> bấm ảnh đại diện → Tài khoản để xem, xóa từng lá số; mở "Những lần đã hỏi" để xem, xóa từng câu hoặc xóa hết; bật tắt việc lưu câu hỏi, đồng bộ lời kể và cho xem các bước đã dùng; xóa tài khoản (xóa luôn mọi dữ liệu đã lưu). Mục "Những ngày đã kể" có nút xóa lời kể.</li>
 <li><b>Viết email:</b> gửi về <a href="mailto:tuchieusupport@gmail.com">tuchieusupport@gmail.com</a>. Tứ Chiếu xác nhận đã nhận trong 2 ngày làm việc; cung cấp hoặc sửa dữ liệu trong 10 ngày; xử lý rút đồng ý, hạn chế, phản đối trong 15 ngày; xóa dữ liệu trong 20 ngày.</li>
 </ul>
 <p>Rút lại đồng ý không làm mất hiệu lực những gì đã xử lý trước đó. Nếu bạn rút đồng ý lưu tài khoản, tài khoản sẽ bị xóa; bạn vẫn dùng Tứ Chiếu được mà không cần đăng nhập.</p>

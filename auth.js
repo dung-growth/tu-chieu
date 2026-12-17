@@ -12,6 +12,26 @@
     const c = consentLocal(); if (!sb || !user || !c) return;
     const { error } = await sb.from('profiles').upsert({ id: user.id, consent_version: c.v, consent_at: c.at });
     if (error) console.error('Lưu đồng ý lỗi:', error.message);
+    if (c.theo != null) { const { data } = await sb.from('profiles').select('track_ok').eq('id', user.id).maybeSingle(); if (c.theo || (data && data.track_ok == null)) await theoSet(c.theo); try { delete c.theo; localStorage.setItem(CONSENT_KEY, JSON.stringify(c)); } catch (e) {} }
+  }
+
+  /* ---------- Cho Tứ Chiếu xem tài khoản này dùng tới bước nào (do-buoc.js). Tự chọn, tắt lúc nào cũng được, tắt là xóa dòng đã ghi ---------- */
+  let theo = null; // null: chưa hỏi · true · false
+  async function theoLoad() {
+    theo = null; if (!sb || !user) return;
+    const { data, error } = await sb.from('profiles').select('track_ok').eq('id', user.id).maybeSingle(); if (error) return; // chưa chạy schema mới thì thôi
+    theo = data ? data.track_ok : null; if (theo == null) setTimeout(theoAsk, 9000);
+  }
+  async function theoSet(v) {
+    const { error } = await sb.from('profiles').upsert({ id: user.id, track_ok: v, track_at: new Date().toISOString() }); if (error) { console.error('track:', error.message); return false; }
+    if (!v && theo) { const r = await sb.from('buoc_nguoi').delete().eq('user_id', user.id); if (r.error) { console.error('track:', r.error.message); theo = v; return false; } }
+    theo = v; return true;
+  }
+  function theoAsk() {
+    if (theo != null || !user || $('.theo-hoi')) return; if (document.body.classList.contains('sheet-open') || document.body.classList.contains('asking') || $('.pts-dlg')) { setTimeout(theoAsk, 15000); return; }
+    const b = document.createElement('div'); b.className = 'theo-hoi'; b.setAttribute('role', 'region'); b.setAttribute('aria-label', 'Hỏi ý bạn');
+    b.innerHTML = `<p>Cho Tứ Chiếu xem tài khoản này dùng tới bước nào, để sửa chỗ khó dùng? Không xem câu hỏi hay lời kể. <a href="/chinh-sach-bao-mat.html" target="_blank" rel="noopener">Chi tiết</a></p><div><button type="button" class="btn-ghost btn-sm" data-n>Không</button><button type="button" class="btn-ghost btn-sm" data-y>Đồng ý</button></div>`;
+    document.body.append(b); b.querySelector('[data-y]').onclick = async () => { b.remove(); if (await theoSet(true)) UI.toast('Cảm ơn bạn. Tắt được trong mục Tài khoản.'); }; b.querySelector('[data-n]').onclick = () => { b.remove(); theoSet(false); };
   }
 
   // khóa nhận diện một lá số: cùng người, cùng ngày giờ nơi sinh thì ghi đè, không nhân bản
@@ -38,7 +58,7 @@
   }
   // vừa đăng nhập: đưa lá số đang mở lên tài khoản; nếu máy này chưa có lá số thì mở lá số gần nhất trong tài khoản
   async function afterLogin() {
-    await saveConsent();
+    await saveConsent(); await theoLoad();
     try { await syncOnLogin(); } catch (e) { console.error(e); }
     const cur = UI.saved();
     if (cur && cur.date) { await saveChart(cur); return; }
@@ -80,13 +100,14 @@
       <p class="muted" style="margin:0 0 16px">Lá số được lưu vào tài khoản. Đổi máy hay xóa trình duyệt vẫn mở lại được.</p>
       ${window.TCPTS && TCPTS.on ? TCPTS.giftLine() : ''}
       <label class="auth-ok"><input type="checkbox" id="authOk"><span>Đồng ý lưu email và lá số vào tài khoản · <a href="/chinh-sach-bao-mat.html" target="_blank" rel="noopener">Chính sách</a></span></label>
+      <label class="auth-sw auth-theo"><input type="checkbox" id="authTheo"><span>Cho Tứ Chiếu xem bạn dùng tới bước nào để sửa trang <span class="muted">(không bắt buộc)</span></span></label>
       ${IOS_APP ? `<p class="small muted" style="margin:0 0 8px">Nhập email, Tứ Chiếu gửi mã số để bạn nhập ở đây. Trước đây đăng nhập bằng Google thì cứ nhập đúng email Google đó, vẫn ra tài khoản cũ.</p>${mail}`
         : mailFirst ? `<p class="small muted" style="margin:0 0 8px">Nhận mã qua email rồi nhập ở đây. ${IN_APP ? 'Cách này chạy được ngay trong Zalo, Facebook.' : 'Cách này chạy chắc nhất trên app đã cài.'}</p>${mail}<div class="auth-or"><span>hoặc</span></div>${google}`
         : `${google}<div class="auth-or"><span>hoặc nhận mã qua email</span></div>${mail}`}
       <p class="auth-st small" aria-live="polite"></p>
       <p class="small muted" style="margin-top:14px"><a href="/dieu-khoan.html" target="_blank" rel="noopener">Điều khoản sử dụng</a></p>`);
     const st = $('#sheet .auth-st'), ok = $('#authOk');
-    const need = () => { if (ok.checked) { try { localStorage.setItem(CONSENT_KEY, JSON.stringify({ v: CONSENT_V, at: new Date().toISOString() })); } catch (e) {} return true; }
+    const need = () => { if (ok.checked) { try { localStorage.setItem(CONSENT_KEY, JSON.stringify({ v: CONSENT_V, at: new Date().toISOString(), theo: !!($('#authTheo') || {}).checked })); } catch (e) {} return true; }
       st.innerHTML = '<span class="err">Bạn cần đánh dấu đồng ý ở trên để tạo tài khoản.</span>'; ok.focus(); return false; };
     // có GOOGLE_CLIENT_ID: thay nút cũ bằng nút Google thật; lỗi thì giữ nút cũ
     if (GID && !IN_APP && !IOS) { const box = $('#sheet .auth-gis'); mountGis(box, st, need).then(() => {
@@ -128,6 +149,7 @@
       <div class="auth-opts"><h4>Lưu trữ</h4>
         <label class="auth-sw"><input type="checkbox" id="optHist"${histPref() === 'yes' ? ' checked' : ''}><span>Lưu câu hỏi đã hỏi</span></label>
         <label class="auth-sw"><input type="checkbox" id="optKe"${kePref() ? ' checked' : ''}><span>Đồng bộ lời kể <span class="muted">(chuyện riêng tư)</span></span></label>
+        <label class="auth-sw"><input type="checkbox" id="optTheo"${theo ? ' checked' : ''}><span>Cho Tứ Chiếu xem bạn dùng tới bước nào để sửa trang</span></label>
       </div>
       <button type="button" class="btn-ghost auth-out" style="margin-top:16px">Đăng xuất</button>
       <details class="auth-danger"><summary>Xóa dữ liệu</summary>
@@ -135,6 +157,7 @@
         <button type="button" class="btn-ghost btn-sm auth-del">Xóa tài khoản</button><button type="button" class="btn-ghost btn-sm auth-wipe">Xóa dữ liệu trên máy này</button></details>`);
     $('#sheet .auth-hist').onclick = () => histSheet();
     $('#optHist').onchange = e => { histSetPref(e.target.checked ? 'yes' : 'no'); if (e.target.checked) histUpload(histAll().filter(x => !x.up)); };
+    $('#optTheo').onchange = async e => { const v = e.target.checked; e.target.disabled = true; const ok = await theoSet(v); e.target.disabled = false; if (!ok) e.target.checked = !v; UI.toast(!ok ? 'Chưa đổi được, thử lại.' : v ? 'Đã bật.' : 'Đã tắt và xóa những gì đã ghi.'); };
     $('#optKe').onchange = async e => { e.target.disabled = true; await keSetPref(e.target.checked); e.target.disabled = false; UI.toast(e.target.checked ? 'Đã bật đồng bộ lời kể.' : 'Đã tắt và xóa lời kể trên tài khoản.'); };
     $('#sheet .auth-out').onclick = async () => { await sb.auth.signOut(); UI.toast('Đã đăng xuất. Lá số đang mở vẫn còn trên máy này.'); $('#sheet [data-close]').click(); };
     const twice = (b, label, run) => b.onclick = async () => { if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = label; return; } b.disabled = true; await run(); };
@@ -318,6 +341,7 @@
     sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnon, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' } });
     const back = /[?&]code=/.test(location.search); // vừa từ Google hoặc link email quay về
     const { data } = await sb.auth.getSession(); user = data.session ? data.session.user : null; paint();
+    if (user && !back) theoLoad();
     expose(cfg);
     let greeted = false; const greet = () => { if (greeted) return; greeted = true; setTimeout(() => { afterLogin(); UI.toast('Đã đăng nhập. Lá số sẽ tự lưu vào tài khoản.'); $('#sheet:not([hidden]) [data-close]')?.click(); }, 0); };
     sb.auth.onAuthStateChange((ev, ses) => {
@@ -337,7 +361,7 @@
   }
   // cho points.js và các phần khác dùng: ai đang đăng nhập, lấy mã phiên, mở khung đăng nhập
   function expose(cfg) {
-    window.TCAUTH = { cfg: cfg || {}, sb: () => sb, user: () => user, login: () => sb ? loginSheet() : UI.toast('Đăng nhập sắp mở.'), ckey,
+    window.TCAUTH = { cfg: cfg || {}, sb: () => sb, user: () => user, theo: () => theo === true && !!user, login: () => sb ? loginSheet() : UI.toast('Đăng nhập sắp mở.'), ckey,
       token: async () => { if (!sb || !user) return ''; try { const { data } = await sb.auth.getSession(); return (data.session && data.session.access_token) || ''; } catch (e) { return ''; } } };
     document.dispatchEvent(new CustomEvent('tc:auth', { detail: { in: !!user, ready: true } }));
   }
