@@ -323,6 +323,7 @@
     return !m || !/^(met|nong|doi|vui|so|lo|ngai|lanh|them|kho|cuoi|chan|dau|buon|ret|nhuc|xau|ho|ngu|ngai)$/.test(m[1]);
   }
   const HELP = `<div class="fl-ke-help" role="note"><b>Bạn không phải một mình.</b> Nếu bạn đang nghĩ tới chuyện làm hại bản thân, hãy nói ngay với một người bạn tin, hoặc gọi đường dây Ngày Mai <a href="tel:0963061414">096 306 1414</a> (13h–20h30, thứ Tư đến Chủ nhật, miễn phí). Đang gặp nguy hiểm thì gọi <a href="tel:115">115</a>.</div>`;
+  window.TCAN = { risky, HELP }; // ô Hỏi Tứ Chiếu (index.html) dùng chung
   let keCtl = null;
   function renderKe(R, ymd, isToday, dayTxt) {
     const box = todayBox.querySelector('.fl-ke'); if (!box) return;
