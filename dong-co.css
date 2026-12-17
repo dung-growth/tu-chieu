@@ -95,3 +95,7 @@ body.flow .fl-luan .fl-say-big,:root[data-skin=vui] body.flow .fl-luan .fl-say-b
 .fl-think.sm .meo-nho,.fl-oops.sm .meo-nho{width:66px}
 :root[data-skin=yen] .meo-nho{filter:brightness(1.35) drop-shadow(0 0 12px rgba(150,175,255,.28))}
 .fl-ke-top{align-items:center}
+.fl-say-than{font-size:17px;line-height:1.7;color:var(--ink);max-width:40em;margin:0 0 14px}
+.fl-luan .fl-say-list{font-size:16px;line-height:1.65;color:var(--ink-2);max-width:42em}.fl-luan .fl-say-list li{margin:7px 0}
+/* chữ trên cảnh và bốn câu thẳng hàng với phần đọc */
+@media (min-width:900px){.fl-scene .sc-ttl,.fl-scene .sc-duoi{left:var(--le,20px)}.fl-scene .sc-top{padding-left:var(--le,20px);padding-right:var(--le,20px)}.bc{padding-left:var(--le,20px);padding-right:var(--le,20px)}.bc-in{max-width:none}}

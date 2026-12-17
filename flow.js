@@ -211,10 +211,11 @@
   var SC = null;
   /* cảnh cao vừa khít phần màn hình còn lại dưới thanh tên */
   function doCao() { const s = hero.querySelector('.fl-stage'); if (s && s.offsetParent) s.style.setProperty('--tren', Math.round(s.getBoundingClientRect().top + scrollY) + 'px'); }
-  addEventListener('resize', doCao);
+  function doLe() { const r = synth.getBoundingClientRect(); if (r.width) hero.style.setProperty('--le', Math.round(r.left + 2) + 'px'); }
+  addEventListener('resize', () => { doCao(); doLe(); });
   function sceneStart(R) {
     const root = hero.querySelector('.fl-scene'); if (!root) return;
-    const stage = root.querySelector('.fl-stage'); if (SC) SC.stop(); SC = null; doCao();
+    const stage = root.querySelector('.fl-stage'); if (SC) SC.stop(); SC = null; doCao(); doLe(); requestAnimationFrame(doLe);
     if (!sceneOk(R) || typeof TROISINH === 'undefined') { if (window.CANH) SC = CANH(stage, { back: true }); return; }
     const i = R.input, D = Math.PI / 180;
     const [y, mo, d] = i.date.split('-').map(Number), [h, mi] = i.time.split(':').map(Number);
@@ -387,12 +388,19 @@
   }
   function startRead() { $('#aiGo').click(); synth.classList.add('streaming'); synth.classList.remove('has-err', 'has-luan', 'show-full'); chHead.hidden = lFoot.hidden = true; chList.innerHTML = '';
         say.innerHTML = `<span class="fl-lab">Bốn lá số cùng nói</span><div class="fl-think">${DD('H') || '<div class="fl-skel"><i></i><i></i><i style="width:62%"></i></div>'}<p class="fl-wait">Đang đọc chéo bốn lá số<span class="fl-dots"><i></i><i></i><i></i></span></p></div>`; }
+  /* đoạn kết luận: chỉ câu đầu in to, phần còn lại cỡ chữ đọc */
+  function moDau(p) {
+    const t = p.textContent.replace(/\s+/g, ' ').trim(), m = t.match(/^.{20,}?[.!?](?=\s)/);
+    if (!m && t.length <= 200) return `<p class="fl-say-big">${p.innerHTML}</p>`;
+    const dau = m && m[0].length <= 200 ? m[0] : '', sau = t.slice(dau.length).trim();
+    return (dau ? `<p class="fl-say-big">${esc(dau)}</p>` : '') + (sau ? `<p class="fl-say-than">${esc(sau)}</p>` : '');
+  }
   function buildDone(secs) {
     synth.classList.add('has-luan'); synth.classList.remove('streaming', 'has-err');
     const get = sec => ({ title: sec.querySelector('.rd-toggle').textContent.trim(), body: sec.querySelector('.rd-body') });
     const all = secs.map(get), quick = all.find(x => /đọc nhanh/i.test(x.title)), main = all.find(x => /cùng nói|chân dung/i.test(x.title));
     const mp = main && main.body.querySelector('p');
-    say.innerHTML = `<span class="fl-lab">Bốn lá số cùng nói</span>${mp ? `<p class="fl-say-big">${mp.innerHTML}</p>` : ''}${quick ? `<ul class="fl-say-list">${[...quick.body.querySelectorAll('li')].slice(0, 4).map(li => `<li>${li.innerHTML}</li>`).join('')}</ul>` : ''}${main && main.body.children.length > 1 ? '<button type="button" class="fl-link" data-ch="main">Đọc tiếp ›</button>' : ''}`;
+    say.innerHTML = `<span class="fl-lab">Bốn lá số cùng nói</span>${mp ? moDau(mp) : ''}${quick ? `<ul class="fl-say-list">${[...quick.body.querySelectorAll('li')].slice(0, 4).map(li => `<li>${li.innerHTML}</li>`).join('')}</ul>` : ''}${main && main.body.children.length > 1 ? '<button type="button" class="fl-link" data-ch="main">Đọc tiếp ›</button>' : ''}`;
     const chSec = all.find(x => /^các chương$/i.test(x.title));
     if (chSec) { buildChapters(chSec, all.filter(x => x !== quick && x !== main && x !== chSec)); finishLuan(main); return; }
     const chs = all.filter(x => x !== quick && x !== main);
