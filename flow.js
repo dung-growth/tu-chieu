@@ -27,7 +27,6 @@
   const EASE = () => vui() ? 'cubic-bezier(.34,1.56,.64,1)' : 'cubic-bezier(.2,.8,.2,1)';
   const anim = (node, kf, ms) => !RM.matches && node && node.animate ? node.animate(kf, { duration: ms * (vui() ? .8 : 1), easing: EASE(), fill: 'backwards' }) : null;
 
-  { const lede = $('.hero .lede'); if (lede && DD('A')) lede.insertAdjacentHTML('afterend', DD('A')); }
   const res = $('#ket-qua .container');
   const bar = el('div', 'fl-who'); bar.id = 'flWho';
   const nav = el('nav', 'fl-nav'); nav.setAttribute('aria-label', 'Các mục kết quả');

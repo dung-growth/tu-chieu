@@ -14,7 +14,6 @@ body.flow .hero .canh .btn-primary{background:#FFC274;color:#24160A;border-color
 .canh-mach{font-size:14px;color:#DDE2F4;margin:16px 0 0;max-width:min(27em,56vw)}
 .canh-ghi{position:absolute;z-index:2;left:0;right:0;bottom:10px;text-align:center;font-size:13px;color:#EAF0E4;text-shadow:0 1px 6px #0009;pointer-events:none;padding:0 16px;margin:0}
 body.flow .hero .form-card{max-width:800px;width:calc(100% - 32px);margin:40px auto;scroll-margin-top:80px}
-body.flow .hero .dd-a{display:none}
 @media(max-width:700px){.canh-chu{top:24px}}
 @media(max-height:640px) and (min-width:701px){.canh-chu{top:20px}body.flow .hero .canh h1{font-size:38px}.canh-mach{display:none}}
 
@@ -89,3 +88,10 @@ body.flow .fl-luan .fl-say-big,:root[data-skin=vui] body.flow .fl-luan .fl-say-b
 /* ===== Yên: đêm ở đồng cỏ, thay nền đen nâu cũ ===== */
 :root[data-skin=yen]:not(#_){--paper:#0B1526;--sheet:#121E33;--sunken:#0E192B;--ink:#F1ECE2;--ink-2:#B6BECD;--ink-3:#8A95A9;--line:#26344D;--line-2:#1C2940;--seal:#F2B36B;--seal-hover:#FFC583;--seal-soft:#2A2A35;--on-seal:#1A130A;--jade:#7CCB98;--jade-soft:#16332F;--topbar:rgba(11,21,38,.84)}
 @media print{:root[data-skin=yen]:not(#_){--paper:#fff;--sheet:#fff;--sunken:#F5F2EF;--ink:#1C1917;--ink-2:#57504A;--ink-3:#8A817A;--line:#DDD6D0;--line-2:#EEE9E4;--seal:#B23A16;--seal-soft:#FBE9E2;--on-seal:#fff}}
+
+/* Mèo nhỏ ở chỗ chờ, trống, lỗi (doodle.js) */
+.meo-nho{display:block;height:auto;flex:none;margin:2px 0 8px}.dd-f{display:block;margin:0 0 10px}
+.fl-empty .meo-nho{margin-left:auto;margin-right:auto}
+.fl-think.sm .meo-nho,.fl-oops.sm .meo-nho{width:66px}
+:root[data-skin=yen] .meo-nho{filter:brightness(1.35) drop-shadow(0 0 12px rgba(150,175,255,.28))}
+.fl-ke-top{align-items:center}

@@ -31,7 +31,9 @@ const SHARE = (() => {
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
     const [g0, g1, g2] = K.sky.g, tint = K.main ? K.INK[K.main] : '#5a6aa0';
     let St = null; try { St = typeof STORY !== 'undefined' ? STORY.build(R, K) : null; } catch (e) {}
-    const silImg = St ? await new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = St.sil; }) : null;
+    const gio = K.timeKnown ? +i.time.slice(0, 2) : 20, buoi = gio >= 7 && gio < 16 ? 'ngay' : gio >= 5 && gio < 19 ? 'chang' : 'dem';
+    const tai = src => new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
+    const [silImg, meo] = St ? await Promise.all([tai(`assets/dong-co/co-${buoi}-ngang.webp`), tai('assets/dong-co/meo-back.webp')]) : [null, null];
     const HZ = silImg ? 880 : H; // chân trời: dưới đó là đất tối, chữ nằm trên nền đất
     // trời
     let g = c.createLinearGradient(0, 0, 0, HZ); g.addColorStop(0, g0); g.addColorStop(.6, g1); g.addColorStop(1, g2); c.fillStyle = g; c.fillRect(0, 0, W, HZ);
@@ -39,9 +41,12 @@ const SHARE = (() => {
     glow(W * .5, HZ, 800, 'aa'); glow(W * .15, HZ, 500, '55');
     // sao
     const r = rng(+(y + mo + d) % 2147483646 + 1);
-    for (let k = 0; k < 80; k++) { const sy = r() * HZ * .7; c.globalAlpha = .2 + r() * .6; c.fillStyle = '#fff'; c.beginPath(); c.arc(r() * W, sy, .8 + r() * 2.2, 0, 7); c.fill(); }
+    if (buoi !== 'ngay') for (let k = 0; k < 80; k++) { const sy = r() * HZ * .7; c.globalAlpha = .2 + r() * .6; c.fillStyle = '#fff'; c.beginPath(); c.arc(r() * W, sy, .8 + r() * 2.2, 0, 7); c.fill(); }
     c.globalAlpha = 1;
-    if (silImg) { const sh = W * silImg.height / silImg.width; c.drawImage(silImg, 0, HZ - sh + 2, W, sh); c.fillStyle = '#05071a'; c.fillRect(0, HZ, W, H - HZ); }
+    if (silImg) { // đồng cỏ và Mèo ngồi quay lưng, cùng cảnh với màn Bạn
+      const ph = 1150, pw = ph * silImg.width / silImg.height, px = 800 - pw * .678, py = HZ + 20 - ph; c.drawImage(silImg, px, py, pw, ph);
+      if (meo) { const mh = ph * .25, mw = mh * 1.2; c.drawImage(meo, 0, 0, 384, 320, 800 - mw / 2, py + ph * .905 - mh, mw, mh); }
+      const q = c.createLinearGradient(0, HZ - 60, 0, HZ + 20); q.addColorStop(0, '#07131800'); q.addColorStop(1, '#071318'); c.fillStyle = q; c.fillRect(0, HZ - 60, W, 82); c.fillStyle = '#071318'; c.fillRect(0, HZ + 20, W, H - HZ - 20); }
     // dòng trên: giờ, ngày, trăng
     const sans = (wt, px) => `${wt} ${px}px Inter, system-ui, sans-serif`;
     c.fillStyle = 'rgba(255,255,255,.75)'; c.font = sans(500, 30); c.textBaseline = 'alphabetic';

@@ -2500,7 +2500,7 @@ function sugButtons(el, sugs){
   w.querySelectorAll('.sug-q').forEach(b => b.onclick = () => { w.remove(); askRoute(b.dataset.q); });
   el.append(w);
 }
-// Người que chờ AI: 'g' đang nghĩ (câu hỏi), 'h' đang viết (bài dài)
+// Mèo lúc chờ: g đang nghĩ (câu hỏi), h đang đọc (bài dài)
 function thinking(text, kind = 'g', small = false){ const d = (window.DOODLE && DOODLE[kind.toUpperCase()]) || ''; return `<div class="fl-think${small ? ' sm' : ''}">${d}<p class="fl-wait">${text}<span class="fl-dots"><i></i><i></i><i></i></span></p></div>`; }
 // Gọi /api/luangiai, đọc chữ trả về dần dần
 async function callAI(payload, onText){
