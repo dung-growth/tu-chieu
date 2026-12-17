@@ -105,11 +105,13 @@ async function* callProvider(p, messages, maxTokens, signal) {
   p.fin = '';
   if (p.kind === 'gemini') {
     const contents = messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }));
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(p.model)}:streamGenerateContent?alt=sse`, {
+    const goi = cfg => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(p.model)}:streamGenerateContent?alt=sse`, {
       method: 'POST', signal,
       headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
-      body: JSON.stringify({ contents, generationConfig: { maxOutputTokens: maxTokens + THINK_ROOM, temperature: 0.7, ...thinkCfg(p.model) } })
+      body: JSON.stringify({ contents, generationConfig: { maxOutputTokens: maxTokens + THINK_ROOM, temperature: 0.7, ...cfg } })
     });
+    const cfg = thinkCfg(p.model); let r = await goi(cfg);
+    if (r.status === 400 && cfg.thinkingConfig) { console.error('gemini 400, gọi lại không kèm mức suy nghĩ'); r = await goi({}); }
     if (!r.ok) { const t = await r.text().catch(() => ''); throw Object.assign(new Error('gemini ' + r.status + ' ' + t.slice(0, 300)), { status: r.status }); }
     for await (const d of sse(r.body)) {
       let ev; try { ev = JSON.parse(d); } catch { continue; }
