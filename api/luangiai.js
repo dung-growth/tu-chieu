@@ -95,19 +95,26 @@ function thinkFilter() {
   };
 }
 
-// Gọi một nguồn; trả về bộ sinh chữ, hoặc ném lỗi kèm mã HTTP
+// Gemini tính cả phần suy nghĩ vào maxOutputTokens: nghĩ nhiều là hết chỗ viết, câu trả lời bị cụt giữa chữ.
+// Vì vậy bảo nghĩ ít, và cộng thêm một khoản riêng cho phần nghĩ.
+const THINK_ROOM = Number(process.env.AI_THINK_ROOM || 8192);
+const thinkCfg = model => /gemini-3/i.test(model) ? { thinkingConfig: { thinkingLevel: process.env.GEMINI_THINKING || 'low' } } : /gemini-2\.5/i.test(model) ? { thinkingConfig: { thinkingBudget: 1024 } } : {};
+
+// Gọi một nguồn; ghi p.fin = lý do dừng ('' nếu luồng đứt mà không báo); trả về bộ sinh chữ, hoặc ném lỗi kèm mã HTTP
 async function* callProvider(p, messages, maxTokens, signal) {
+  p.fin = '';
   if (p.kind === 'gemini') {
     const contents = messages.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] }));
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(p.model)}:streamGenerateContent?alt=sse`, {
       method: 'POST', signal,
       headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
-      body: JSON.stringify({ contents, generationConfig: { maxOutputTokens: maxTokens, temperature: 0.7 } })
+      body: JSON.stringify({ contents, generationConfig: { maxOutputTokens: maxTokens + THINK_ROOM, temperature: 0.7, ...thinkCfg(p.model) } })
     });
     if (!r.ok) { const t = await r.text().catch(() => ''); throw Object.assign(new Error('gemini ' + r.status + ' ' + t.slice(0, 300)), { status: r.status }); }
     for await (const d of sse(r.body)) {
       let ev; try { ev = JSON.parse(d); } catch { continue; }
       if (ev.error) throw Object.assign(new Error('gemini stream error'), { mid: true });
+      if (ev.candidates?.[0]?.finishReason) p.fin = ev.candidates[0].finishReason;
       for (const part of ev.candidates?.[0]?.content?.parts || []) if (part.text && !part.thought) yield part.text;
     }
     return;
@@ -117,7 +124,7 @@ async function* callProvider(p, messages, maxTokens, signal) {
     method: 'POST', signal,
     headers: { 'content-type': 'application/json', 'authorization': 'Bearer ' + process.env.OPENROUTER_API_KEY,
       'HTTP-Referer': 'https://tu-chieu.vercel.app', 'X-Title': 'Tu Chieu' },
-    body: JSON.stringify({ model: p.model, messages, stream: true, max_tokens: maxTokens, temperature: 0.7, reasoning: { effort: 'low' } }) // model biết suy nghĩ (Nemotron…) thì nghĩ ngắn để trả lời sớm
+    body: JSON.stringify({ model: p.model, messages, stream: true, max_tokens: maxTokens + THINK_ROOM / 2, temperature: 0.7, reasoning: { effort: 'low' } }) // model biết suy nghĩ (Nemotron…) thì nghĩ ngắn để trả lời sớm
   });
   if (!r.ok) { const t = await r.text().catch(() => ''); throw Object.assign(new Error('openrouter ' + p.model + ' ' + r.status + ' ' + t.slice(0, 300)), { status: r.status }); }
   const strip = thinkFilter();
@@ -125,6 +132,7 @@ async function* callProvider(p, messages, maxTokens, signal) {
     if (d === '[DONE]') break;
     let ev; try { ev = JSON.parse(d); } catch { continue; }
     if (ev.error) throw Object.assign(new Error('openrouter stream error: ' + JSON.stringify(ev.error).slice(0, 200)), { mid: true });
+    if (ev.choices?.[0]?.finish_reason) p.fin = ev.choices[0].finish_reason;
     const dl = ev.choices?.[0]?.delta || {}, c = dl.content; // không hiện phần suy nghĩ (delta.reasoning)
     if (c) { const s = strip(c); if (s) yield s; }
     else if (dl.reasoning || dl.reasoning_details) yield THINK; // báo là model vẫn đang chạy, chưa có chữ
@@ -343,9 +351,25 @@ export default async function handler(req, res) {
   let all = first, cut = false;
   try {
     for (;;) { const r = await gen.next(); if (r.done) break; if (r.value !== THINK) { res.write(r.value); all += r.value; } }
+    // Bài bị dừng giữa chừng (hết chỗ viết, hoặc luồng đứt): tự viết tiếp từ đúng chữ đang dở, tối đa 2 lần
+    const xong = () => /^(stop|end_turn)$/i.test(used.fin) || (!used.fin && /[.!?…)"”*\]]\s*$/.test(all));
+    for (let k = 0; k < 2 && !xong() && (!used.fin || /max_tokens|length/i.test(used.fin)); k++) {
+      console.error('AI cụt:', used.model, used.fin || 'không báo', all.length, 'chữ; viết tiếp lần', k + 1);
+      const duoi = (all.match(/\S+$/) || [''])[0], ctl = new AbortController();
+      const g2 = callProvider(used, [...messages, { role: 'assistant', content: all }, { role: 'user', content: `Bài trên bị ngắt giữa chừng. Viết tiếp cho trọn, KHÔNG lặp lại ý đã viết, không chào, không giải thích.${duoi ? ` Bắt đầu bằng chính từ đang viết dở "${duoi}", viết lại trọn từ đó rồi đi tiếp.` : ''} Kết bài gọn.` }], maxTokens, ctl.signal);
+      let dau = '', mo = false; const truoc = all.length;
+      const ra = t => { if (!t) return; res.write(t); all += t; };
+      const noi = () => { mo = true; const t = dau.replace(/^\s+/, ''); ra(duoi && t.toLowerCase().startsWith(duoi.toLowerCase()) ? t.slice(duoi.length) : (duoi ? ' ' : '') + t); };
+      const f = await firstText_(g2).catch(e => { ctl.abort(); throw e; });
+      if (!f.done) dau = f.value;
+      while (!f.done) { if (!mo && dau.trim().length >= duoi.length + 2) noi(); const r = await g2.next(); if (r.done) break; if (r.value === THINK) continue; if (mo) ra(r.value); else dau += r.value; }
+      if (!mo && dau) noi();
+      if (all.length === truoc) break;
+    }
+    if (!xong()) { cut = true; res.write('\u0000ERR:Bài bị dừng giữa chừng. Bấm lại để viết tiếp.'); }
   } catch (e) {
     console.error('AI stream cut:', used.model, e.message); cut = true;
-    res.write('\u0000ERR:AI bị gián đoạn giữa chừng.');
+    res.write('\u0000ERR:Bài bị gián đoạn giữa chừng. Bấm lại để viết tiếp.');
   }
   // lưu tóm tắt / chương vừa viết để lần sau trả lại bản này
   if (cacheKind && !cut && all.trim().length > 50) { try { await rpc('points_cache_put', { p_ckey: ckey, p_kind: cacheKind, p_text: all }, token); } catch (e) { console.error('cache put:', e.message); } }
