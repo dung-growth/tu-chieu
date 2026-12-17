@@ -323,3 +323,26 @@ create table if not exists public.push_subs (
 alter table public.push_subs enable row level security;
 revoke all on public.push_subs from anon, authenticated;
 grant select, insert, update, delete on public.push_subs to service_role; -- máy chủ gửi thông báo (17/12/2026: thiếu dòng này thì gửi bị lỗi 403)
+
+-- ============================================================
+-- ĐẾM TỪNG BƯỚC (17/12/2026). Chỉ là con số cộng dồn theo ngày: không tên, không tài khoản, không địa chỉ mạng, không ngày sinh.
+-- Mỗi trình duyệt tự báo tối đa một lần mỗi ngày cho mỗi bước (do-buoc.js). Không nối được các bước của cùng một người với nhau.
+-- ============================================================
+create table if not exists public.buoc_dem (
+  ngay date not null,
+  buoc text not null,
+  may text not null,              -- 'dt' điện thoại, 'mt' máy tính
+  n integer not null default 0,
+  primary key (ngay, buoc, may)
+);
+alter table public.buoc_dem enable row level security;
+revoke all on public.buoc_dem from anon, authenticated;
+create or replace function public.dem(p_buoc text, p_may text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if p_may not in ('dt', 'mt') or p_buoc not in ('mo', 'lap', 'bon', 'doc', 'dn', 'chuong', 'hoi', 'homnay', 'ke', 'cham', 'story', 'nhac', 'lai1', 'lai7', 'lai30') then return; end if;
+  insert into public.buoc_dem as b (ngay, buoc, may, n) values ((now() at time zone 'Asia/Ho_Chi_Minh')::date, p_buoc, p_may, 1)
+  on conflict (ngay, buoc, may) do update set n = b.n + 1;
+end $$;
+revoke all on function public.dem(text, text) from public;
+grant execute on function public.dem(text, text) to anon, authenticated;

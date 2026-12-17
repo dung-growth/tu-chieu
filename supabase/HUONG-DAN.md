@@ -103,3 +103,16 @@ Mã chủ trang (`OWNER_CODE`) không tốn điểm.
    - iPhone: phải mở bằng Safari → Chia sẻ → Thêm vào màn hình chính, rồi mở Tứ Chiếu từ biểu tượng đó mới bật được.
 6. Giờ gửi nằm trong `vercel.json`: sáng 23:00 UTC (6h sáng VN), tối 14:00 UTC (21h VN). Gói Hobby của Vercel có thể gửi trễ tới gần 1 tiếng.
 7. Xem cron chạy: Vercel → Settings → Cron Jobs. Bấm "Run" để gửi thử cho tất cả.
+
+## Xem người dùng đi tới bước nào (17/12/2026)
+
+Chạy lại `supabase/schema.sql` là có bảng `buoc_dem`. Máy của bạn: mở https://tu-chieu.vercel.app/?khongdem=1 một lần trên từng trình duyệt để khỏi đếm chính mình (`?khongdem=0` để đếm lại).
+
+Mỗi trình duyệt tính một lần mỗi ngày cho mỗi bước, nên đây là số lượt người trong ngày, không phải số người khác nhau trong cả tuần.
+
+```sql
+-- 14 ngày gần nhất, theo từng bước
+select buoc, sum(n) tong, sum(n) filter (where may = 'dt') dien_thoai, sum(n) filter (where may = 'mt') may_tinh
+from public.buoc_dem where ngay > current_date - 14 group by buoc order by tong desc;
+```
+mo mở trang · lap lập lá số · bon đọc tới bốn câu · doc đọc xong luận giải · dn đăng nhập · chuong mở chương · hoi hỏi · homnay mở Hôm nay · ke kể nghe · cham chấm điểm ngày · story tạo ảnh story · nhac bấm nhắc mỗi ngày · lai1 quay lại ngày hôm sau · lai7 sau 2 đến 7 ngày · lai30 sau 8 đến 30 ngày.
