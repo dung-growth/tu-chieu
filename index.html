@@ -2566,8 +2566,8 @@ async function ask(){
     const raw = await callAI({ brief: brief() + hdBrief(q) + qmBriefFor(q), focus: $('#focus').value, ctx: readInput().ctx, first: firstText, history: history.slice(-3), question: q, style: ask.long ? '' : 'thay' }, t => { got = !!t; a.innerHTML = md(splitSug(t).body); });
     const { body: text, sugs } = splitSug(raw); a.innerHTML = md(text);
     history.push({ q, a: text }); a.insertAdjacentHTML('beforeend', byNote());
-    window.TCHIST && TCHIST.add({ kind: 'hoi', q, a: text, el: a });
-    if (!ask.long) { const more = document.createElement('button'); more.type = 'button'; more.className = 'btn-ghost btn-sm qa-more'; more.textContent = 'Giải thích kỹ hơn';
+    const ngat = window.TCAN && TCAN.risky(q); if (!ngat && window.TCHIST) TCHIST.add({ kind: 'hoi', q, a: text, el: a });
+    if (!ask.long && !ngat && sugs.length) { /* lượt nghe chuyện buồn không có gợi ý, cũng không mời luận thêm */ const more = document.createElement('button'); more.type = 'button'; more.className = 'btn-ghost btn-sm qa-more'; more.textContent = 'Giải thích kỹ hơn';
       more.onclick = () => { more.remove(); ask.long = true; $('#ask').value = q; ask().finally(() => { ask.long = false; }); }; a.append(more); }
     sugButtons(a, sugs);
   } catch(e) { failAsk(box, q, e, got, ask); }
@@ -2636,6 +2636,8 @@ $('#castGo').onclick = () => castAsk();
 const DECIDE = /(có nên|nên hay không|hay không\s*\??$|có được không|được không\s*\??$|có thành không|có thuận không|có ổn không|khi nào (thì )?nên)/i;
 function route(){
   const q = $('#ask').value.trim(); if (!q) return;
+  // có dấu hiệu nguy hiểm: hiện ngay chỗ có người thật giúp, trước cả khi trả lời; không bói Kỳ Môn cho câu này
+  if (window.TCAN && TCAN.risky(q)) { $('#qaList').insertAdjacentHTML('beforeend', TCAN.HELP); return ask(); }
   if (!DECIDE.test(q) || !$('#qmQ') || !$('#qmHoiOut')) return ask();
   const out = $('#qmHoiOut'), holder = document.createElement('div'); holder.className = 'qa qa-qm';
   if (out.innerHTML.trim()) { const snap = out.cloneNode(true); snap.removeAttribute('id'); snap.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); snap.querySelectorAll('.qm-chat,.qa-more').forEach(x => x.remove()); out.replaceWith(snap); }
