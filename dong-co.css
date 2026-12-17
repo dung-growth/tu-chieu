@@ -145,3 +145,8 @@ body.flow .hn .fl-td-theme,:root[data-skin=vui] body.flow .hn .fl-td-theme{font:
 .tv-grid:not(.du) .tt{font-size:10px;padding:1px 5px}
 .tv-grid:not(.du) .tv-center{padding:12px 14px}.tv-grid:not(.du) .tv-center .tvc-name{font-size:17px}.tv-grid:not(.du) .tvc-tab{display:block;font-size:13.5px;line-height:1.35;margin-top:10px}.tv-grid:not(.du) .tvc-n,.tv-grid:not(.du) .tvc-tab dd.r,.tv-grid:not(.du) .tvc-tab dd:empty{display:none!important}.tv-grid:not(.du) .tvc-tab dt{font-size:11.5px}.tv-grid:not(.du) .tvc-tab dd{margin:0 0 8px}
 }
+
+/* hỏi một lần: cho xem tài khoản dùng tới bước nào */
+.auth-theo{margin:-4px 0 12px;padding:0 12px}
+.theo-hoi{position:fixed;z-index:45;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));width:min(440px,calc(100vw - 24px));padding:14px 16px;border-radius:14px;background:var(--sheet);border:1px solid var(--line);box-shadow:0 12px 36px rgba(0,0,0,.35);font-size:14.5px;line-height:1.5}
+.theo-hoi p{margin:0 0 10px}.theo-hoi a{color:inherit;text-decoration:underline}.theo-hoi div{display:flex;gap:8px;justify-content:flex-end}.theo-hoi button{min-height:40px}
