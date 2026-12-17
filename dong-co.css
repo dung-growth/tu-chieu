@@ -14,7 +14,6 @@ body.flow .hero .canh .btn-primary{background:#FFC274;color:#24160A;border-color
 .canh-mach{font-size:14px;color:#DDE2F4;margin:16px 0 0;max-width:min(27em,56vw)}
 .canh-ghi{position:absolute;z-index:2;left:0;right:0;bottom:10px;text-align:center;font-size:13px;color:#EAF0E4;text-shadow:0 1px 6px #0009;pointer-events:none;padding:0 16px;margin:0}
 body.flow .hero .form-card{max-width:800px;width:calc(100% - 32px);margin:40px auto;scroll-margin-top:80px}
-body.flow .hero .dd-a{display:none}
 @media(max-width:700px){.canh-chu{top:24px}}
 @media(max-height:640px) and (min-width:701px){.canh-chu{top:20px}body.flow .hero .canh h1{font-size:38px}.canh-mach{display:none}}
 
@@ -61,3 +60,38 @@ body.flow .hero .dd-a{display:none}
 }
 /* cửa sổ thấp trên máy tính: chữ gọn lại cho khỏi chạm nhau */
 @media (min-width:900px) and (max-height:700px){.sc-ttl{top:52px}.sc-ttl h2{font-size:38px;margin:3px 0 5px}.sc-ttl .fl-storyx{max-height:24vh}.sc-duoi{bottom:12px}.sc-top{padding-top:9px;padding-bottom:9px}}
+
+/* ===== Bốn câu dưới bầu trời: vẫn là đất đêm của đồng cỏ, rồi một sườn đồi ngăn với phần đọc ===== */
+.fl-scene{background:#071318}
+.fl-stage.canh::before{background:linear-gradient(transparent,rgba(7,19,24,.8) 80%,#071318)}
+.bc{position:relative;background:#071318;color:#EFEDE4;margin:0 -20px;padding:30px 20px 112px}
+@media (max-width:560px){.bc{margin-left:-16px;margin-right:-16px;padding:20px 18px 84px}}
+@media (min-width:1160px){.bc{width:100vw;margin-left:calc(50% - 50vw);margin-right:0}}
+.bc-in{max-width:1120px;margin:0 auto}
+.bc h2{font:500 clamp(24px,2.6vw,32px)/1.25 Lora,Georgia,serif;letter-spacing:-.01em;margin:0 0 10px;color:#fff}
+.bc-chung{margin:0;font-size:16.5px;line-height:1.65;color:#FFD9A0;max-width:36em}
+.bc-ds{margin-top:14px}
+.bc-c{all:unset;box-sizing:border-box;display:block;width:100%;padding:18px 0;cursor:pointer;border-top:1px solid rgba(239,237,228,.15)}
+.bc-c:first-child{border-top:0}
+.bc-t{display:block;font-size:13.5px;line-height:1.5;color:#A9B6BC;margin-bottom:5px}.bc-t b{color:#EFEDE4;font-weight:600;margin-right:5px}
+.bc-cau{display:block;font:400 20px/1.5 Lora,Georgia,serif;color:#fff;max-width:31em}
+.bc-c:hover .bc-cau{color:#FFE2B8}.bc-c:focus-visible{outline:2px solid #FFC274;outline-offset:4px;border-radius:4px}
+.bc-thieu{margin:0;padding:18px 0 0;font-size:14.5px;color:#A9B6BC;border-top:1px solid rgba(239,237,228,.15)}.bc .bc-gio{color:#FFC274!important}
+.bc-doi{position:absolute;left:0;bottom:-1px;width:100%;height:72px;display:block}.bc-doi path{fill:var(--paper)}
+@media (max-width:640px){.bc-doi{height:48px}}
+@media (min-width:900px){.bc{padding-top:44px}.bc-in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:64px}.bc-dau{position:sticky;top:calc(var(--tb,61px) + 90px);align-self:start}.bc-ds{margin-top:0}.bc-c{padding:20px 0}.bc-c:first-child{padding-top:4px}}
+/* phần đọc: bỏ hộp */
+body.flow .fl-luan{margin-top:10px}
+body.flow .fl-luan .fl-say,:root[data-skin=vui] body.flow .fl-luan .fl-say{background:none!important;border:0!important;box-shadow:none!important;padding:14px 2px 18px}
+body.flow .fl-luan .fl-say-big,:root[data-skin=vui] body.flow .fl-luan .fl-say-big{font:500 clamp(23px,2.5vw,30px)/1.4 Lora,Georgia,serif;max-width:30em;margin-bottom:10px}
+.fl-say-phu{font-size:16px;line-height:1.65;color:var(--ink-2);max-width:38em;margin:0 0 18px}
+/* ===== Yên: đêm ở đồng cỏ, thay nền đen nâu cũ ===== */
+:root[data-skin=yen]:not(#_){--paper:#0B1526;--sheet:#121E33;--sunken:#0E192B;--ink:#F1ECE2;--ink-2:#B6BECD;--ink-3:#8A95A9;--line:#26344D;--line-2:#1C2940;--seal:#F2B36B;--seal-hover:#FFC583;--seal-soft:#2A2A35;--on-seal:#1A130A;--jade:#7CCB98;--jade-soft:#16332F;--topbar:rgba(11,21,38,.84)}
+@media print{:root[data-skin=yen]:not(#_){--paper:#fff;--sheet:#fff;--sunken:#F5F2EF;--ink:#1C1917;--ink-2:#57504A;--ink-3:#8A817A;--line:#DDD6D0;--line-2:#EEE9E4;--seal:#B23A16;--seal-soft:#FBE9E2;--on-seal:#fff}}
+
+/* Mèo nhỏ ở chỗ chờ, trống, lỗi (doodle.js) */
+.meo-nho{display:block;height:auto;flex:none;margin:2px 0 8px}.dd-f{display:block;margin:0 0 10px}
+.fl-empty .meo-nho{margin-left:auto;margin-right:auto}
+.fl-think.sm .meo-nho,.fl-oops.sm .meo-nho{width:66px}
+:root[data-skin=yen] .meo-nho{filter:brightness(1.35) drop-shadow(0 0 12px rgba(150,175,255,.28))}
+.fl-ke-top{align-items:center}

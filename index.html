@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Lập cùng lúc Bát tự, Tử vi, Chiêm tinh, Thần số rồi đọc chéo: chỗ bốn lá số cùng nói, chỗ nói khác, và bạn nên làm gì.">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#131110">
+<meta name="theme-color" content="#0B1526">
 <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1024,6 +1024,7 @@ tr.cur td{background:var(--seal-soft)}
 <script src="tuvi-pho.js"></script>
 <script src="card.js"></script>
 <script src="story.js"></script>
+<script src="bon-cau.js"></script>
 <script src="today.js"></script>
 <script src="share.js"></script>
 <script src="nghia.js"></script>
@@ -2499,7 +2500,7 @@ function sugButtons(el, sugs){
   w.querySelectorAll('.sug-q').forEach(b => b.onclick = () => { w.remove(); askRoute(b.dataset.q); });
   el.append(w);
 }
-// Người que chờ AI: 'g' đang nghĩ (câu hỏi), 'h' đang viết (bài dài)
+// Mèo lúc chờ: g đang nghĩ (câu hỏi), h đang đọc (bài dài)
 function thinking(text, kind = 'g', small = false){ const d = (window.DOODLE && DOODLE[kind.toUpperCase()]) || ''; return `<div class="fl-think${small ? ' sm' : ''}">${d}<p class="fl-wait">${text}<span class="fl-dots"><i></i><i></i><i></i></span></p></div>`; }
 // Gọi /api/luangiai, đọc chữ trả về dần dần
 async function callAI(payload, onText){
