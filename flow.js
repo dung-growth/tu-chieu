@@ -45,7 +45,7 @@
     UI.show(sec === 'ban' || sec === 'homnay' ? 't-sum' : sec === 'hop' ? 't-hop' : S.tab);
     if (sec === 'laso' && S.lab) UI.labOpen(S.lab);
     sync();
-    if (changed) { anim($('#result'), [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], 320); if (sec === 'homnay') countDay(); }
+    if (changed) { anim($('#result'), [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], 320); }
     const y = res.getBoundingClientRect().top + scrollY - 64; if (scrollY > y + 10) scrollTo({ top: y });
   }
   function sync() {
@@ -61,7 +61,7 @@
     pick.hidden = cur !== 'laso' && cur !== 'hop';
     pick.querySelectorAll('[data-sys]').forEach(b => b.setAttribute('aria-pressed', cur === 'laso' && b.dataset.sys === sys));
     pick.querySelector('[data-hop]').setAttribute('aria-pressed', cur === 'hop');
-    hero.hidden = synth.hidden = cur !== 'ban'; todayBox.hidden = cur !== 'homnay'; read.hidden = traits.hidden = tiles.hidden = true;
+    hero.hidden = synth.hidden = cur !== 'ban'; todayBox.hidden = cur !== 'homnay'; read.hidden = traits.hidden = tiles.hidden = true; if (cur === 'homnay' && typeof hnTroi === 'function') requestAnimationFrame(() => hnCho && hnTroi(...hnCho));
   }
   [nav, bottom].forEach(n => n.querySelectorAll('[data-sec]').forEach(b => b.onclick = () => open(b.dataset.sec)));
   pick.querySelectorAll('[data-sys]').forEach(b => b.onclick = () => open('laso', b.dataset.sys));
@@ -255,27 +255,45 @@
   }
 
   /* ---------- Hôm nay của bạn: tính bằng công thức (today.js), chọn được ngày khác ---------- */
+  /* dải trời ở đầu màn Hôm nay: trời thật lúc này (hoặc cùng giờ đó vào ngày được chọn), ở nơi sinh. Chỉ dựng khi đang mở màn này. */
+  const hnCanh = el('section', 'fl-scene hn'), hnStage = el('div', 'fl-stage canh'), hnChu = el('div', 'hn-chu'), hnGhi = el('p', 'hn-ghi'), hnThan = el('div', 'hn-than');
+  hnCanh.append(hnStage, hnChu, hnGhi); todayBox.append(hnCanh, hnThan);
+  let hnKey = '', hnSC = null, hnCho = null;
+  function hnTroi(R, ymd) {
+    hnCho = [R, ymd]; if (todayBox.hidden || !hnStage.offsetParent) return;
+    const le = hnThan.getBoundingClientRect(); if (le.width) todayBox.style.setProperty('--le', Math.round(le.left + 2) + 'px');
+    hnStage.style.setProperty('--tren', Math.round(hnStage.getBoundingClientRect().top + scrollY) + 'px');
+    const i = R.input, lat = +i.lat, lon = +i.lon, ok = typeof TROISINH !== 'undefined' && typeof Astronomy !== 'undefined' && typeof SKY !== 'undefined' && isFinite(lat) && isFinite(lon) && i.place;
+    const now = new Date(), [y, m, d] = ymd.split('-').map(Number), date = new Date(y, m - 1, d, now.getHours(), now.getMinutes());
+    const key = [ymd, now.getHours(), lat, lon, ok].join('|'); if (key === hnKey) return; hnKey = key;
+    if (hnSC) hnSC.stop(); hnStage.innerHTML = ''; hnSC = null; hnGhi.textContent = ''; hnCanh.classList.remove('sc-day');
+    if (!ok) { if (window.CANH) hnSC = CANH(hnStage, { back: true }); return; }
+    const obs = new Astronomy.Observer(lat, lon, 0), hz = b => { const e = Astronomy.Equator(b, date, obs, true, true); return Astronomy.Horizon(date, obs, e.ra, e.dec, 'normal'); };
+    const up = Object.keys(PNAME).map(b => { const p = hz(b); return { b, alt: p.altitude, az: p.azimuth }; }).filter(x => x.alt > 0), mo = up.find(x => x.b === 'Moon');
+    hnSC = TROISINH(hnStage, { sun: hz('Sun'), up, lat, lst: ((Astronomy.SiderealTime(date) * 15 + lon) % 360 + 360) % 360, names: PNAME, onPlanet: () => false, tranh: [1, .5],
+      moon: mo && { alt: mo.alt, az: mo.az, phase: Astronomy.Illumination('Moon', date).phase_fraction } });
+    hnCanh.classList.toggle('sc-day', hnSC.day);
+    const noi = String(i.place).split(/[,(]/)[0].trim(), gio = `${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`;
+    hnGhi.textContent = ymd === localYmd(now) ? `Trời ở ${noi} lúc ${gio}` : `Trời ở ${noi}, ${gio} ngày ${d}/${m}`;
+  }
+  addEventListener('resize', () => { if (hnCho) hnTroi(...hnCho); });
   function localYmd(dt) { return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`; }
   function renderToday(R, ymd) {
     if (typeof TODAY === 'undefined' || !R) return;
-    let T; try { T = TODAY.build(R, ymd); } catch (e) { console.error(e); todayBox.innerHTML = ''; return; }
+    let T; try { T = TODAY.build(R, ymd); } catch (e) { console.error(e); hnChu.innerHTML = hnThan.innerHTML = ''; return; }
     const isToday = ymd === localYmd(new Date()), li = a => a.map(x => `<li>${esc(x)}</li>`).join('');
     const mood = T.moon ? [T.moon.hit ? T.moon.hit.text + '.' : '', T.moon.houseTxt].filter(Boolean).join(' ') : '';
-    todayBox.innerHTML = `<div class="fl-td-head"><div class="fl-td-num" aria-hidden="true">${T.d}</div><div class="fl-td-hx"><h2 class="fl-sec-h">${isToday ? 'Hôm nay của bạn' : 'Ngày bạn chọn'}</h2>
-        <div class="fl-td-date">${T.thu}, ${T.d}/${T.m}/${T.y} · ngày ${esc(T.gz)}${T.lunar ? ' · ' + T.lunar : ''}</div></div>
-        <div class="fl-td-nav"><button type="button" class="btn-ghost btn-sm" data-step="-1" aria-label="Ngày trước">‹</button><input type="date" value="${ymd}" aria-label="Chọn ngày"><button type="button" class="btn-ghost btn-sm" data-step="1" aria-label="Ngày sau">›</button>${isToday ? '' : '<button type="button" class="btn-ghost btn-sm" data-today>Hôm nay</button>'}</div></div>
-      <div class="fl-mood" hidden></div>
-      <h3 class="fl-td-theme">${esc(T.theme)}</h3>
-      <div class="fl-td-tags"><span class="fl-td-tag ${T.hoang ? 'good' : 'bad'}">Ngày ${T.hoang ? 'hoàng đạo' : 'hắc đạo'} (${T.dayThan})</span>${T.notes.slice(0, 1).map(n => `<span class="fl-td-tag ${/xung|hại/.test(n) ? 'bad' : 'good'}">${esc(n[0].toUpperCase() + n.slice(1))}</span>`).join('')}</div>
-      <div class="fl-td-cols"><div><h4>Nên</h4><ul>${li(T.nen.slice(0, 2))}</ul></div><div><h4>Tránh</h4><ul>${li(T.tranh.slice(0, 2))}</ul></div></div>
-      <p class="fl-td-line"><b>Giờ tốt:</b> ${T.gio.map(g => g.gio).join(', ') || 'không có giờ hoàng đạo ban ngày'}</p>
-      ${mood ? `<p class="fl-td-line"><b>Tâm trạng:</b> ${esc(mood)}</p>` : ''}
-      
-      <details class="fl-td-why"><summary>Vì sao?</summary> Bát tự, ngày ${esc(T.gz)} là ngày ${T.god} với nhật chủ ${esc(R.bazi.dayMaster)}${T.notes.length ? '; ' + esc(T.notes.join(', ')) : ''}. Chiêm tinh, Mặt Trăng ở ${T.moon ? T.moon.sign : '?'}${T.moon && T.moon.house ? ', nhà ' + T.moon.house : ''}. Lịch Việt, ngày ${T.dayThan}, giờ hoàng đạo theo 12 thần. Thần số, số ngày cá nhân ${T.pday.n}.</details>
-      <div class="fl-ck"></div>
-      <div class="fl-ke"></div>
-      <div class="fl-push" hidden></div>`;
-    const go = v => { renderToday(R, v); anim(todayBox, [{ opacity: .3, transform: 'perspective(900px) rotateX(8deg) translateY(6px)' }, { opacity: 1, transform: 'none' }], 380); };
+    const tags = `<span class="fl-td-tag ${T.hoang ? 'good' : 'bad'}">Ngày ${T.hoang ? 'hoàng đạo' : 'hắc đạo'}</span>${T.notes.slice(0, 1).map(n => `<span class="fl-td-tag ${/xung|hại/.test(n) ? 'bad' : 'good'}">${esc(n[0].toUpperCase() + n.slice(1))}</span>`).join('')}`;
+    hnChu.innerHTML = `<div class="hn-tren"><span class="hn-ngay">${T.thu}, ${T.d}/${T.m}${T.lunar ? ' · ' + T.lunar : ''}</span>
+        <div class="fl-td-nav"><button type="button" data-step="-1" aria-label="Ngày trước">‹</button><label class="hn-lich" aria-label="Chọn ngày"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg><input type="date" value="${ymd}" aria-label="Chọn ngày"></label><button type="button" data-step="1" aria-label="Ngày sau">›</button></div></div>
+      <h2 class="fl-td-theme">${esc(T.theme)}</h2><div class="fl-td-tags">${tags}${isToday ? '' : '<button type="button" class="hn-ve" data-today>Về hôm nay</button>'}</div>`;
+    hnThan.innerHTML = `<div class="hn-cot"><div class="fl-td-cols"><div class="hn-nen"><h3>Nên</h3><ul>${li(T.nen.slice(0, 2))}</ul></div><div class="hn-tranh"><h3>Tránh</h3><ul>${li(T.tranh.slice(0, 2))}</ul></div></div>
+      <dl class="hn-phu"><div><dt>Giờ tốt</dt><dd>${T.gio.map(g => g.gio).join(', ') || 'không có giờ hoàng đạo ban ngày'}</dd></div>${mood ? `<div><dt>Cảm xúc</dt><dd>${esc(mood)}</dd></div>` : ''}</dl>
+      <details class="fl-td-why"><summary>Vì sao?</summary> Bát tự: ngày ${esc(T.gz)} là ngày ${T.god} với người sinh ngày ${esc(R.bazi.dayMaster)}${T.notes.length ? '; ' + esc(T.notes.join(', ')) : ''}. Chiêm tinh: Mặt Trăng ở ${T.moon ? T.moon.sign : '?'}${T.moon && T.moon.house ? ', nhà ' + T.moon.house : ''}. Lịch Việt: ngày ${T.dayThan}, giờ hoàng đạo tính theo 12 thần. Thần số: số ngày cá nhân ${T.pday.n}.</details>
+      <div class="fl-mood" hidden></div></div>
+      <div class="hn-cot"><div class="fl-ke"></div><div class="fl-ck"></div><div class="fl-push" hidden></div></div>`;
+    hnTroi(R, ymd);
+    const go = v => { renderToday(R, v); [hnChu, hnThan].forEach(x => anim(x, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], 380)); };
     todayBox.querySelector('input[type=date]').onchange = e => e.target.value && go(e.target.value);
     todayBox.querySelectorAll('[data-step]').forEach(bt => bt.onclick = () => { const [y, m, d] = ymd.split('-').map(Number); go(localYmd(new Date(y, m - 1, d + +bt.dataset.step))); });
     const tb = todayBox.querySelector('[data-today]'); if (tb) tb.onclick = () => go(localYmd(new Date()));
@@ -530,8 +548,6 @@
   let lastY = scrollY, tick = false;
   addEventListener('scroll', () => { if (tick) return; tick = true; requestAnimationFrame(() => { const y = scrollY, d = y - lastY;
     if (Math.abs(d) > 6) { document.body.classList.toggle('fl-down', d > 0 && y > 260); lastY = y; } tick = false; }); }, { passive: true });
-  function countDay() { const n = todayBox.querySelector('.fl-td-num'); if (!n || RM.matches) return; const to = +n.textContent, t0 = performance.now(), dur = 550;
-    const step = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); n.textContent = Math.max(1, Math.round(to * e)); if (k < 1) requestAnimationFrame(step); else n.textContent = to; }; requestAnimationFrame(step); }
   function popFrom(from) { const card = $('#sheet .sheet-card'); if (!card || !from || RM.matches) return; const a = from.getBoundingClientRect(), b = card.getBoundingClientRect();
     card.animate([{ transform: `translate(${a.left + a.width / 2 - (b.left + b.width / 2)}px,${a.top + a.height / 2 - (b.top + b.height / 2)}px) scale(${Math.max(.2, a.width / b.width)},${Math.max(.1, a.height / b.height)})`, opacity: .4 }, { transform: 'none', opacity: 1 }], { duration: vui() ? 380 : 340, easing: EASE() }); }
 
