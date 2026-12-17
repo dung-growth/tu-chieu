@@ -170,21 +170,24 @@
     const [y, mo, d] = i.date.split('-');
     const SHAREBTN = typeof SHARE !== 'undefined' ? '<button type="button" class="fl-sharebtn" id="flShare" aria-label="Tạo ảnh story"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M12 3v13"/><path d="m7 8 5-5 5 5"/></svg></button>' : '';
     hero.innerHTML = sceneHtml(R, K, S, SHAREBTN, `${K.timeKnown ? esc(i.time) + ' · ' : ''}${d}.${mo}.${y}`);
-    const tv = R.tuvi, menh = tv && tv.palaces.find(p => p.name === 'Mệnh'), pts = R.astro.points, known = i.timeMode !== 'unknown';
-    const four = [
-      ['bz', 'Bát tự', `Nhật chủ ${R.bazi.dayMaster} ${R.bazi.dayMasterHanh}, ${R.bazi.strength.level.toLowerCase()}`, by.bz],
-      ['tv', 'Tử vi', !tv ? 'Cần giờ sinh để lập' : menh.major.length ? `Mệnh có ${menh.major.map(x => x.name).join(', ')}` : 'Mệnh vô chính diệu', by.tv],
-      ['as', 'Chiêm tinh', `Mặt Trời ${pts[0].sign}, Trăng ${pts[1].sign}${known && R.astro.asc ? `, Mọc ${R.astro.asc.sign}` : ''}`, by.as],
-      ['nm', 'Thần số', `Đường đời ${K.num}`, null]];
-    tiles.innerHTML = `<div class="fl-four-h"><h2 class="fl-sec-h">Xem từng lá số</h2></div>
-      <div class="fl-four">${four.map(([k, name, line, v]) => `<button type="button" class="fl-fc" data-open="${k}"><span class="fl-fc-n"><i style="background:${v ? K.INK[v.el] : '#C9A95A'}"></i>${name}${v ? ` <small>${v.el}${K.main && !v.agree ? ', nói khác' : ''}</small>` : ''}</span><span class="fl-fc-l">${esc(line)}</span><span class="fl-fc-go">Xem lá số →</span></button>`).join('')}</div>`;
-    tiles.querySelectorAll('[data-open]').forEach(x => x.onclick = () => open('laso', x.dataset.open));
+    tiles.innerHTML = ''; // "Xem từng lá số" đã gộp vào bốn câu: bấm câu nào mở lá số đó
+    try { if (typeof BONCAU !== 'undefined') hero.insertAdjacentHTML('beforeend', bonHtml(BONCAU.build(R))); } catch (e) { console.error(e); }
+    hero.querySelectorAll('.bc-c').forEach(x => x.onclick = () => open('laso', x.dataset.open));
+    const tg = hero.querySelector('.bc-gio'); if (tg) tg.onclick = () => $('#flEdit') && $('#flEdit').click();
     if (hero.querySelector('.fl-scene')) sceneStart(R);
     const stb = hero.querySelector('.fl-storyb'); if (stb) stb.onclick = () => { const x = hero.querySelector('.fl-storyx'); x.hidden = !x.hidden; stb.setAttribute('aria-expanded', !x.hidden); };
     const sb = hero.querySelector('#flShare');
     if (sb) sb.onclick = async () => { sb.disabled = true; const t = sb.innerHTML; UI.toast('Đang tạo ảnh story…');
       try { await SHARE.share(R, UI.openSheet); } catch (e) { console.error(e); UI.toast('Không tạo được ảnh, thử lại'); }
       sb.innerHTML = t; sb.disabled = false; };
+  }
+
+  /* ---------- Bốn câu dưới bầu trời (bon-cau.js): đọc được liền, không tốn điểm ---------- */
+  function bonHtml(B) {
+    return `<section class="bc" aria-label="Bốn lá số nói gì về bạn"><div class="bc-in"><div class="bc-dau"><h2>Bốn lá số nói gì về bạn</h2><p class="bc-chung">${esc(B.chung)}</p></div>
+      <div class="bc-ds">${B.cau.map(c => `<button type="button" class="bc-c" data-open="${c.k}"><span class="bc-t"><b>${c.ten}</b> ${esc(c.vi)}</span><span class="bc-cau">${esc(c.cau)}</span></button>`).join('')}
+      ${B.thieuGio ? '<p class="bc-thieu">Tử vi cần giờ sinh mới lập được. <button type="button" class="fl-link bc-gio">Thêm giờ sinh</button></p>' : ''}</div></div>
+      <svg class="bc-doi" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 90V52C210 8 420 6 660 38S1150 84 1440 30V90Z"/></svg></section>`;
   }
 
   /* ---------- Bầu trời thật lúc sinh, trên đồng cỏ có Mèo (troi-sinh.js vẽ trời, dong-co.js lo Mèo) ----------
@@ -378,7 +381,7 @@
       chHead.hidden = lFoot.hidden = true; chList.innerHTML = ''; synth.classList.remove('has-luan');
       const err = $('#aiStatus .err'); synth.classList.toggle('has-err', !!err);
       say.innerHTML = err ? `<span class="fl-lab">Bốn lá số cùng nói</span><div class="fl-oops">${DD('E')}<div><p class="fl-say-big">Chưa đọc xong.</p><p class="small muted">Kiểm tra mạng rồi bấm Đọc lại. ${esc(err.textContent)}</p></div></div><button type="button" class="btn-primary" id="flRead">Đọc lại</button>`
-        : `<span class="fl-lab">Bốn lá số cùng nói</span><p class="fl-say-big">Bát tự, Tử vi, Chiêm tinh và Thần số đọc chéo nhau, ra một kết luận về bạn.</p><button type="button" class="btn-primary" id="flRead">Đọc luận giải</button>`;
+        : `<p class="fl-say-big">Vì sao lại vậy, và bạn nên làm gì với nó.</p><p class="fl-say-phu">Luận giải đọc chéo bốn lá số của bạn, rồi chia theo từng mảng: tính cách, công việc và tiền, tình cảm, ba năm tới.</p><button type="button" class="btn-primary" id="flRead">Đọc luận giải</button>`;
       say.querySelector('#flRead').onclick = startRead;
       return; }
     buildDone(secs);
@@ -616,7 +619,7 @@
     box.querySelector('.fl-mood-x').onclick = done;
   }
   document.addEventListener('tc:skin', () => { if (UI.R() && lastYmd) renderToday(UI.R(), lastYmd); });
-  function themeMeta() { const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = document.documentElement.dataset.skin === 'vui' ? '#FFF6E9' : '#131110'; }
+  function themeMeta() { const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = document.documentElement.dataset.skin === 'vui' ? '#FFF6E9' : '#0B1526'; }
   themeMeta(); document.addEventListener('tc:skin', themeMeta);
 
   let tm; new MutationObserver(() => { clearTimeout(tm); tm = setTimeout(tidy, 30); }).observe($('#result'), { childList: true, subtree: true });

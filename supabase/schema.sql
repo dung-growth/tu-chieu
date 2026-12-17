@@ -322,3 +322,4 @@ create table if not exists public.push_subs (
 );
 alter table public.push_subs enable row level security;
 revoke all on public.push_subs from anon, authenticated;
+grant select, insert, update, delete on public.push_subs to service_role; -- máy chủ gửi thông báo (17/12/2026: thiếu dòng này thì gửi bị lỗi 403)
