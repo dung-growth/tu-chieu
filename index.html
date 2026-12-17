@@ -1566,12 +1566,14 @@ function renderTuvi(){
     <div class="seg" role="group" aria-label="Trường phái an sao"><span class="small" style="font-weight:500">An sao</span>${[['vn','Việt Nam'],['cn','Trung Quốc']].map(([v,n]) => `<button type="button" data-school="${v}" aria-pressed="${t.school===v}">${n}</button>`).join('')}</div>
     <div class="tv-legend small muted"><span><i class="lg lg-menh"></i>Cung Mệnh</span><span><i class="lg lg-dh"></i>Đại hạn</span><span><i class="lg lg-ln"></i>Lưu niên</span><span><i class="lg lg-th"></i>Tiểu hạn</span><span>Bấm vào một cung để xem thế cung và tam phương tứ chính</span></div>
   </div>
-  <div class="table-wrap"><div class="tv-grid" id="tvGrid"></div></div>
-  <p class="small muted">${t.school === 'vn' ? 'An sao theo trường phái Việt Nam (Thái Thứ Lang, Thiên Lương), lịch âm Việt Nam; cách an sao chuyển từ dự án mã nguồn mở lasotuvi. Một vài sao phụ có sách an khác nhau.' : 'An sao theo thư viện iztro (Tử vi Đẩu số kiểu Trung Quốc, âm lịch chuẩn Trung Quốc; có thể lệch với lịch Việt Nam ở một số ngày giáp ranh tháng).'} Độ sáng: M miếu, V vượng, Đ đắc, L lợi, B bình, H hãm. Cột trái là cát tinh, cột phải là sát tinh và sao xấu. Chữ xanh là lưu tinh của năm đang xem. Góc dưới mỗi ô: vòng Trường sinh, vòng Bác sĩ và tuổi đại hạn.</p>
+  <div class="tv-gon"><span>Chạm vào một ô để đọc đủ sao và ý nghĩa.</span><button type="button" class="btn-ghost btn-sm" id="tvDu" aria-pressed="${tvDu}">${tvDu ? 'Xem bàn gọn' : 'Hiện đủ sao'}</button></div>
+  <div class="table-wrap"><div class="tv-grid${tvDu ? ' du' : ''}" id="tvGrid"></div></div>
+  <details class="tv-note"><summary>Cách an sao và ký hiệu trên bàn</summary><p class="small muted">${t.school === 'vn' ? 'An sao theo trường phái Việt Nam (Thái Thứ Lang, Thiên Lương), lịch âm Việt Nam; cách an sao chuyển từ dự án mã nguồn mở lasotuvi. Một vài sao phụ có sách an khác nhau.' : 'An sao theo thư viện iztro (Tử vi Đẩu số kiểu Trung Quốc, âm lịch chuẩn Trung Quốc; có thể lệch với lịch Việt Nam ở một số ngày giáp ranh tháng).'} Độ sáng: M miếu, V vượng, Đ đắc, L lợi, B bình, H hãm. Cột trái là cát tinh, cột phải là sát tinh và sao xấu. Chữ xanh là lưu tinh của năm đang xem. Góc dưới mỗi ô: vòng Trường sinh, vòng Bác sĩ và tuổi đại hạn.</p></details>
   <div class="tv-sub" role="tablist" aria-label="Phần đọc thêm của lá số">${TV_SUB.map(([k, n]) => `<button type="button" role="tab" id="tvs-t-${k}" aria-controls="tvs-${k}" aria-selected="${tvSub === k}" data-tvs="${k}">${n}</button>`).join('')}</div>
   ${TV_SUB.map(([k]) => `<div id="tvs-${k}" role="tabpanel" aria-labelledby="tvs-t-${k}" ${tvSub === k ? '' : 'hidden'}>${k === 'thang' ? '<div id="tvMonths"></div>' : ''}</div>`).join('')}`;
   $('#p-tv').querySelectorAll('[data-tvs]').forEach(b => b.onclick = () => { tvSub = b.dataset.tvs;
     $('#p-tv').querySelectorAll('[data-tvs]').forEach(o => { const on = o === b; o.setAttribute('aria-selected', on); $('#tvs-' + o.dataset.tvs).hidden = !on; }); });
+  $('#tvDu').onclick = e => { tvDu = !tvDu; $('#tvGrid').classList.toggle('du', tvDu); e.target.textContent = tvDu ? 'Xem bàn gọn' : 'Hiện đủ sao'; e.target.setAttribute('aria-pressed', tvDu); selectPalace(R.tuvi.menh); tvSel = null; $('#tvGrid').classList.add('tp-soft'); };
   $('#tvYear').onchange = e => { tvYear = +e.target.value; drawTuvi(); };
   $('#p-tv').querySelectorAll('[data-school]').forEach(b => b.onclick = () => { if (b.dataset.school !== R.tuvi.school) setSchool(b.dataset.school); });
   drawTuvi();
@@ -1581,6 +1583,9 @@ function renderTuvi(){
 function elOfNapAm(s){ return ['Kim','Mộc','Thủy','Hỏa','Thổ'].find(h => s.endsWith(h)); }
 function menhCuc(m, c){ if (!m || !c) return ''; const SINH={'Mộc':'Hỏa','Hỏa':'Thổ','Thổ':'Kim','Kim':'Thủy','Thủy':'Mộc'}, KHAC={'Mộc':'Thổ','Thổ':'Thủy','Thủy':'Hỏa','Hỏa':'Kim','Kim':'Mộc'};
   if (m === c) return 'Mệnh Cục bình hòa'; if (SINH[c] === m) return 'Cục sinh Mệnh (tốt)'; if (SINH[m] === c) return 'Mệnh sinh Cục'; if (KHAC[c] === m) return 'Cục khắc Mệnh'; return 'Mệnh khắc Cục'; }
+// nghĩa thường ngày của 12 cung (hiện dưới tên cung ở bàn gọn trên điện thoại)
+const TV_Y = { 'Mệnh': 'bản thân', 'Phụ Mẫu': 'cha mẹ', 'Phúc Đức': 'phúc nhà', 'Điền Trạch': 'nhà cửa', 'Quan Lộc': 'công việc', 'Nô Bộc': 'bạn bè', 'Thiên Di': 'ra ngoài', 'Tật Ách': 'sức khỏe', 'Tài Bạch': 'tiền bạc', 'Tử Nữ': 'con cái', 'Phu Thê': 'vợ chồng', 'Huynh Đệ': 'anh chị em' };
+let tvDu = false; // điện thoại: false = bàn gọn (sao chính), true = đủ sao
 function drawTuvi(){
   const t = R.tuvi, H = t.horo(tvYear), grid = $('#tvGrid');
   const ML = TVC.months(t, tvYear), thOf = {}; ML.forEach(x => thOf[x.branch] = (thOf[x.branch] ? thOf[x.branch] + ',' : 'Th.') + x.m);
@@ -1605,10 +1610,10 @@ function drawTuvi(){
       const gzOf = p => p ? p.can + ' ' + p.chi : '';
       cells += `<div class="tv-center"><span class="label">Lá số Tử vi</span><h3 class="tvc-name">${esc(R.input.name)}</h3>
       <dl class="tvc-tab">
-        <dt>Năm</dt><dd>${dy}</dd><dd class="r">${esc(t.lunarYearGZ)}</dd>
-        <dt>Tháng</dt><dd>${+dmo} <span class="muted">(${lm[2]||''})</span></dd><dd class="r">${mGZ}</dd>
-        <dt>Ngày</dt><dd>${+dd} <span class="muted">(${lm[1]||''})</span></dd><dd class="r">${gzOf(B[2])}</dd>
-        <dt>Giờ</dt><dd>${esc(R.input.timeLabel)}</dd><dd class="r">${gzOf(B[3])}</dd>
+        <dt class="tvc-n">Năm</dt><dd class="tvc-n">${dy}</dd><dd class="r tvc-n">${esc(t.lunarYearGZ)}</dd>
+        <dt class="tvc-n">Tháng</dt><dd class="tvc-n">${+dmo} <span class="muted">(${lm[2]||''})</span></dd><dd class="r tvc-n">${mGZ}</dd>
+        <dt class="tvc-n">Ngày</dt><dd class="tvc-n">${+dd} <span class="muted">(${lm[1]||''})</span></dd><dd class="r tvc-n">${gzOf(B[2])}</dd>
+        <dt class="tvc-n">Giờ</dt><dd class="tvc-n">${esc(R.input.timeLabel)}</dd><dd class="r tvc-n">${gzOf(B[3])}</dd>
         <dt>Năm xem</dt><dd>${H.year}<span class="tvc-age">, ${H.age} tuổi</span></dd><dd class="r">${H.gz}</dd>
         <dt class="tvc-x">Âm dương</dt><dd class="tvc-x">${t.amDuong}</dd><dd class="tvc-x"></dd>
         <dt>Mệnh</dt><dd class="el-${m}">${t.napAmNam}</dd><dd></dd>
@@ -1630,8 +1635,10 @@ function drawTuvi(){
       ${ttHere}
       ${p.isBody?'<span class="tv-thantag">THÂN</span>':''}
       <div class="tv-head"><span class="tv-gz">${p.stem[0]}.${p.branch}</span><span class="tv-name" data-tip="palace" data-key="${p.name}">${p.name}</span><span class="tv-dh num">${p.decadal?p.decadal[0]:''}</span></div>
+      <div class="tv-y">${TV_Y[p.name] || ''}</div>
       <div class="tv-major">${p.major.length?p.major.map(s=>starLine(s,p)).join(''):'<span class="muted" style="font-weight:500">Vô chính diệu</span>'}</div>
       <div class="tv-cols"><div class="tv-good">${good.map(s=>minorName(s,p)).join('<br>')}</div><div class="tv-bad">${badS.map(s=>minorName(s,p)).join('<br>')}</div></div>
+      ${minors.length ? `<div class="tv-con">+${minors.length} sao</div>` : ''}
       ${luu.length?`<div class="tv-luu">${luu.map(s=>t.school==='vn'?s.name.replace(/^Lưu /,'L.'):s.name).join(' · ')}</div>`:''}
       <div class="tv-foot"><span class="tv-br">${b}</span><span class="tv-cs">${p.changsheng||''}</span><span class="tv-thm num">${thOf[b] ? `<span title="Tháng âm lịch năm ${tvYear} rơi vào cung này">${thOf[b]}</span>` : ''}</span></div></div>`;
   });
